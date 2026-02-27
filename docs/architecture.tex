@@ -1,0 +1,2271 @@
+% ============================================================
+%  ESP32-S3 Pulse Controller – V1 Industrial Firmware
+%  Architecture & Design Specification
+%  Milestone 1 – Pre-Implementation Freeze (Rev 1.1 MCU Migration)
+%  Date: February 23, 2026
+% ============================================================
+\documentclass[11pt,a4paper]{article}
+
+% ── Packages ────────────────────────────────────────────────
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usepackage{tikz-cd}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds, calc}
+\usepackage{fancyvrb}
+\usepackage{mdframed}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage{amssymb}
+
+% ── Colors ──────────────────────────────────────────────────
+\definecolor{espblue}{RGB}{0, 88, 152}
+\definecolor{espgreen}{RGB}{0, 130, 60}
+\definecolor{espred}{RGB}{180, 30, 30}
+\definecolor{espgray}{RGB}{100, 100, 100}
+\definecolor{lightgray}{RGB}{240, 240, 240}
+\definecolor{warningyellow}{RGB}{255, 200, 0}
+\definecolor{codebg}{RGB}{248, 248, 248}
+\definecolor{stateblue}{RGB}{66, 133, 244}
+\definecolor{stateorange}{RGB}{234, 134, 0}
+\definecolor{statepurple}{RGB}{136, 14, 200}
+\definecolor{stategreen}{RGB}{15, 157, 88}
+\definecolor{statered}{RGB}{180, 30, 30}
+
+% ── Hyperref setup ──────────────────────────────────────────
+\hypersetup{
+  colorlinks=true,
+  linkcolor=espblue,
+  urlcolor=espblue,
+  citecolor=espblue,
+  pdftitle={ESP32-S3 Pulse Controller – V1 Architecture Specification},
+  pdfauthor={Ibrahim Muhammed},
+  pdfsubject={Industrial Firmware Architecture – Milestone 1 Rev 1.1 (ESP32-S3 / 16\,MB)}
+}
+
+% ── Header / Footer ─────────────────────────────────────────
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textcolor{espgray}{ESP32-S3 Pulse Controller – V1 Architecture}}
+\fancyhead[R]{\small\textcolor{espgray}{Milestone 1 Rev~1.1 – Pre-Implementation Freeze}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ── Section styling ─────────────────────────────────────────
+\titleformat{\section}{\large\bfseries\color{espblue}}{}{0em}{\thesection\quad}
+\titleformat{\subsection}{\normalsize\bfseries\color{espblue}}{}{0em}{\thesubsection\quad}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{espgray}}{}{0em}{\thesubsubsection\quad}
+
+% ── Code listing style ──────────────────────────────────────
+\lstdefinestyle{cstyle}{
+  language=C,
+  backgroundcolor=\color{codebg},
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  keepspaces=true,
+  keywordstyle=\color{espblue}\bfseries,
+  commentstyle=\color{espgray}\itshape,
+  stringstyle=\color{espgreen},
+  numberstyle=\tiny\color{espgray},
+  numbers=left,
+  stepnumber=1,
+  frame=single,
+  framesep=3pt,
+  xleftmargin=15pt,
+  xrightmargin=5pt,
+  tabsize=4,
+  showstringspaces=false,
+  captionpos=b,
+}
+
+\lstdefinestyle{jsonstyle}{
+  backgroundcolor=\color{codebg},
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  keepspaces=true,
+  frame=single,
+  framesep=3pt,
+  xleftmargin=15pt,
+  xrightmargin=5pt,
+  tabsize=2,
+  showstringspaces=false,
+  captionpos=b,
+  morestring=[b]",
+  stringstyle=\color{espgreen},
+}
+
+\lstdefinestyle{shellstyle}{
+  backgroundcolor=\color{codebg},
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  keepspaces=true,
+  frame=single,
+  framesep=3pt,
+  xleftmargin=15pt,
+  xrightmargin=5pt,
+  showstringspaces=false,
+  captionpos=b,
+}
+
+% ── Warning/note box ────────────────────────────────────────
+\mdfdefinestyle{warningbox}{
+  leftline=true,linecolor=espred,linewidth=3pt,
+  backgroundcolor=red!5,innerleftmargin=8pt,innerrightmargin=8pt,
+  innertopmargin=6pt,innerbottommargin=6pt,skipabove=6pt,skipbelow=6pt
+}
+\mdfdefinestyle{notebox}{
+  leftline=true,linecolor=stateblue,linewidth=3pt,
+  backgroundcolor=blue!4,innerleftmargin=8pt,innerrightmargin=8pt,
+  innertopmargin=6pt,innerbottommargin=6pt,skipabove=6pt,skipbelow=6pt
+}
+\mdfdefinestyle{infobox}{
+  leftline=true,linecolor=espgreen,linewidth=3pt,
+  backgroundcolor=green!4,innerleftmargin=8pt,innerrightmargin=8pt,
+  innertopmargin=6pt,innerbottommargin=6pt,skipabove=6pt,skipbelow=6pt
+}
+
+% ── Misc helpers ────────────────────────────────────────────
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+
+% ── TikZ node styles ─────────────────────────────────────────
+\tikzset{
+  state/.style={
+    rectangle, rounded corners=6pt, minimum width=2.5cm, minimum height=1cm,
+    text centered, draw, thick, font=\small\bfseries
+  },
+  stateIdle/.style={state, fill=stateblue!20, draw=stateblue},
+  statePrepared/.style={state, fill=stateorange!20, draw=stateorange},
+  stateExecuting/.style={state, fill=statepurple!20, draw=statepurple},
+  stateExecuted/.style={state, fill=stategreen!20, draw=stategreen},
+  stateError/.style={state, fill=statered!20, draw=statered},
+  arrow/.style={-Stealth, thick},
+  dasharrow/.style={-Stealth, thick, dashed},
+  redarrow/.style={-Stealth, thick, color=statered},
+}
+
+% ============================================================
+\begin{document}
+% ============================================================
+
+% ── Title Page ──────────────────────────────────────────────
+\begin{titlepage}
+  \begin{center}
+    \vspace*{2cm}
+    {\huge\bfseries\color{espblue} ESP32-S3 Pulse Controller}\\[0.5em]
+    {\LARGE\bfseries V1 Industrial Firmware}\\[0.3em]
+    {\Large Architecture \& Design Specification}\\[1.5em]
+    \rule{\linewidth}{2pt}\\[1em]
+    {\large\textbf{Document Status:} Milestone 1 — Pre-Implementation Freeze (Rev~1.1)}\\[0.5em]
+    {\large\textbf{Author:} Ibrahim Muhammed}\\[0.5em]
+    {\large\textbf{Date:} February 23, 2026}\\[0.5em]
+    {\large\textbf{Target Platform:} ESP32-S3 (ESP-IDF $\geq$ 5.1)}\\[0.5em]
+    {\large\textbf{Firmware Version:} 1.0.0}\\[1em]
+    \rule{\linewidth}{2pt}\\[2em]
+    \begin{mdframed}[style=warningbox]
+      \textbf{INDUSTRIAL DEPLOYMENT NOTICE.} This controller is designed for
+      self-service car wash modules operating in Switzerland. The firmware and
+      architecture described in this document must be treated as
+      safety-critical from a financial-transaction perspective. No functional
+      change is permitted after Milestone~1 freeze without a formal change
+      request and re-review cycle.
+    \end{mdframed}
+
+    \vspace{1.5em}
+    \begin{tabular}{ll}
+      \toprule
+      \textbf{Parameter} & \textbf{Value} \\
+      \midrule
+      Deployment Environment & Self-service car wash modules, CH \\
+      Operating Temperature & $-20\,^\circ$C to $+50\,^\circ$C (ambient) \\
+      Power Supply & 24\,V DC (with spikes / brownout tolerance) \\
+      Target MTBF & Multi-year continuous operation \\
+      Flash Size & \textbf{16\,MB} (W25Q128 or equivalent) \\
+      SRAM & 512\,KB internal + PSRAM-capable (ESP32-S3) \\
+      \bottomrule
+    \end{tabular}
+  \end{center}
+\end{titlepage}
+
+% ── Table of Contents ───────────────────────────────────────
+\tableofcontents
+\newpage
+
+% ============================================================
+\section{Document Scope \& Purpose}
+% ============================================================
+
+This document is the single authoritative architecture reference for the
+ESP32-S3 Pulse Controller V1 Industrial Firmware. It covers every subsystem,
+data flow, state transition, persistence strategy, MQTT schema, OTA
+mechanism, and diagnostic interface. It satisfies the requirements of the
+V1 Industrial Firmware Requirements Addendum (Milestone~1 Pre-Implementation
+Freeze) and addresses all industrial operating constraints.
+
+\begin{mdframed}[style=infobox]
+  \textbf{Addendum Compliance.} All sections of the V1 Industrial Firmware
+  Architecture Clarification \& Validation Addendum are explicitly addressed
+  in this document: heartbeat schema freeze (Section~\ref{sec:heartbeat}),
+  cumulative health counters (Section~\ref{sec:counters}), persistence \&
+  memory (Section~\ref{sec:nvs}), fault definitions
+  (Section~\ref{sec:faults}), voltage/temperature sampling
+  (Section~\ref{sec:vt}), remote diagnostics (Section~\ref{sec:remote}),
+  and OTA rollback safety (Section~\ref{sec:ota}).
+\end{mdframed}
+
+% ============================================================
+\section{Industrial Operating Environment \& Constraints}
+\label{sec:env}
+% ============================================================
+
+\subsection{Physical Environment}
+
+The controller is deployed inside enclosed self-service car wash modules in
+Switzerland. The physical conditions impose strict firmware requirements
+beyond ordinary IoT firmware.
+
+\begin{longtable}{L{4cm} L{5cm} L{5cm}}
+  \toprule
+  \textbf{Condition} & \textbf{Parameter} & \textbf{Firmware Mitigation} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Condition} & \textbf{Parameter} & \textbf{Firmware Mitigation} \\
+  \midrule
+  \endhead
+  High humidity / condensation & Continuous exposure & No firmware mitigation required; PCB conformal coating (HW) \\
+  \addlinespace
+  Outdoor temperature & $-20\,^\circ$C to $+50\,^\circ$C ambient; up to $+70\,^\circ$C inside enclosure & Internal temperature monitoring; thermal watchdog alert \\
+  \addlinespace
+  Electrical noise & Motor / pump / contactor switching & Brownout handler + WDT recovery; NVS power-safe commits \\
+  \addlinespace
+  24\,V supply quality & Spikes + short brownouts & Brownout event counter; atomic NVS writes before GPIO \\
+  \addlinespace
+  Continuous operation & Multi-year without intervention & Cumulative health counters; OTA field update; remote reboot \\
+  \bottomrule
+  \caption{Industrial Operating Conditions and Firmware Mitigations}
+  \label{tab:env}
+\end{longtable}
+
+\subsection{Non-Negotiable Architecture Constraints}
+
+These constraints are embedded in every design decision in this document:
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Power-loss safe command handling.} Under any failure condition
+    (power loss, watchdog, panic), a given pulse command must execute
+    \emph{at most once}. Duplicate execution is never acceptable as it
+    directly equates to dispensing product without payment.
+
+  \item \textbf{Strong idempotency protection.} Every MQTT command carries a
+    UUID. The firmware rejects duplicates in all states and re-sends cached
+    acknowledgements when the same \texttt{cmd\_id} is received after reboot.
+
+  \item \textbf{Robust brownout / reset recovery.} The state machine resolves
+    any in-progress state at boot before accepting new commands. Every
+    recovery path produces a verifiable MQTT acknowledgement.
+
+  \item \textbf{Minimal flash wear.} NVS write patterns are designed for
+    $\leq$10 commands/hour typical workload. Cumulative health counters use
+    batched writes with configurable flush thresholds to avoid excessive NVS
+    page cycling. LittleFS provides wear-levelled log storage.
+
+  \item \textbf{HAL separation.} All hardware-specific calls (GPIO, timer,
+    ADC) are wrapped in a Hardware Abstraction Layer (HAL) so the firmware
+    can transition from development board to production PCB without
+    architectural changes.
+\end{enumerate}
+
+% ============================================================
+\section{System Overview}
+\label{sec:overview}
+% ============================================================
+
+The firmware is structured as a set of cooperative FreeRTOS tasks and
+interrupt-driven timers. A single \texttt{app\_main} orchestration loop
+manages state transitions; all time-critical pulse generation executes in a
+hardware-timer ISR placed in IRAM for deterministic latency.
+
+\subsection{High-Level Block Diagram}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  MAIN/.style={rectangle, rounded corners=5pt, draw=espblue, very thick,
+               fill=espblue!15, minimum width=12.4cm, minimum height=1.3cm,
+               align=center, font=\small},
+  LGRP/.style={rectangle, rounded corners=5pt, draw=espgreen!70!black, very thick,
+               fill=espgreen!8, minimum width=5.6cm,
+               align=left, inner sep=10pt, font=\small},
+  RGRP/.style={rectangle, rounded corners=5pt, draw=espblue!80!black, very thick,
+               fill=espblue!8, minimum width=5.6cm,
+               align=left, inner sep=10pt, font=\small},
+  HW/.style={rectangle, rounded corners=5pt, draw=gray!60, very thick,
+             fill=gray!12, minimum width=12.4cm, minimum height=1.2cm,
+             align=center, font=\small},
+  arr/.style={-Stealth, line width=1.8pt}
+]
+
+%% ── Orchestrator ─────────────────────────────────────────────────────────
+\node[MAIN] at (0, 0) (main)
+  {\textbf{app\_main} \enspace (FreeRTOS Task, priority~5)\\
+   Orchestration \textbullet{} Boot sequence \textbullet{} WDT feed};
+
+%% ── Left group box ───────────────────────────────────────────────────────
+\node[LGRP] at (-3.2, -4.6) (lgrp) {
+  \textcolor{espgreen!70!black}{\textbf{Library \& ISR Modules}}\\[5pt]
+  \textbullet\enspace\textbf{nvs\_manager}\\
+  \footnotesize NVS R/W \textbullet{} config \textbullet{} idempotency\\[3pt]
+  \textbullet\enspace\textbf{state\_machine}\\
+  \footnotesize IDLE$\to$PREPARED$\to$EXECUTING$\to$EXECUTED\\[3pt]
+  \textbullet\enspace\textbf{pulse\_engine} \enspace{\footnotesize(ISR / IRAM\_ATTR)}\\
+  \footnotesize GPIO pulse train, esp\_timer\\[3pt]
+  \textbullet\enspace\textbf{watchdog\_manager}\\
+  \footnotesize Task WDT \textbullet{} brownout \textbullet{} reset reason\\[3pt]
+  \textbullet\enspace\textbf{log\_manager}\\
+  \footnotesize Ring-buffer 128 entries, LittleFS
+};
+
+%% ── Right group box ──────────────────────────────────────────────────────
+\node[RGRP] at (3.2, -4.6) (rgrp) {
+  \textcolor{espblue!80!black}{\textbf{Network \& Application}}\\[5pt]
+  \textbullet\enspace\textbf{wifi\_manager}\\
+  \footnotesize STA connect \textbullet{} backoff \textbullet{} AP mode\\[3pt]
+  \textbullet\enspace\textbf{mqtt\_handler}\\
+  \footnotesize cmd subscribe \textbullet{} ack/hb publish\\[3pt]
+  \textbullet\enspace\textbf{heartbeat} \enspace{\footnotesize(Task, priority~3)}\\
+  \footnotesize Periodic MQTT status publish\\[3pt]
+  \textbullet\enspace\textbf{ota\_manager}\\
+  \footnotesize HTTPS OTA \textbullet{} dual-partition swap\\[3pt]
+  \textbullet\enspace\textbf{installer\_ui}\\
+  \footnotesize REST API + embedded SPA wizard
+};
+
+%% ── Hardware layer ───────────────────────────────────────────────────────
+\node[HW] at (0, -9.6) (hw)
+  {\textbf{Hardware (HAL)}\\[2pt]
+   \small GPIO~25 PhotoMOS \textbullet{}
+   GPIO~26 Relay \textbullet{}
+   GPIO~27 OC \textbullet{}
+   GPIO~0 Installer \textbullet{}
+   GPIO~7 ADC1 supply V \textbullet{}
+   ESP32-S3 temp sensor};
+
+%% ── Arrow 1: main → left group ───────────────────────────────────────────
+\draw[arr, espgreen!70!black]
+  (main.south) ++(-2.5cm, 0) -- ++(0, -0.5) -| (lgrp.north);
+
+%% ── Arrow 2: main → right group ──────────────────────────────────────────
+\draw[arr, espblue!80!black]
+  (main.south) ++(2.5cm, 0) -- ++(0, -0.5) -| (rgrp.north);
+
+%% ── Arrow 3: left group → HAL ────────────────────────────────────────────
+\draw[arr, gray!55]
+  (lgrp.south) -- ++(0, -0.4) -| ([xshift=-2cm]hw.north);
+
+%% ── Arrow 4: right group → HAL ───────────────────────────────────────────
+\draw[arr, gray!55]
+  (rgrp.south) -- ++(0, -0.4) -| ([xshift=2cm]hw.north);
+
+\end{tikzpicture}
+\caption{High-Level System Block Diagram.
+  \textit{Library \& ISR Modules} (green) are firmware-internal subsystems directly
+  controlled by \texttt{app\_main}. \textit{Network \& Application} (blue) handle
+  connectivity and the installer interface. Both groups interface with the
+  Hardware Abstraction Layer (HAL) at the bottom.}
+\label{fig:blockdiagram}
+\end{figure}
+
+
+% ============================================================
+\section{Module Descriptions}
+\label{sec:modules}
+% ============================================================
+
+\subsection{\texttt{app\_main} — Orchestration Task (Priority~5)}
+
+The top-level task that sequences the boot process and drives the
+command-execution loop. It subscribes to pulse-done notifications from the
+\texttt{pulse\_engine} ISR, calls the state machine for transitions, and
+feeds the task watchdog.
+
+\textbf{Boot sequence:}
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{[Step 0 — Safety]} \texttt{hal\_outputs\_safe\_init()} — drive
+    GPIO~25/26/27 LOW before any other initialisation to eliminate the
+    floating-output window (see Section~\ref{sec:stability}).
+  \item Initialize NVS flash.
+  \item Load device config and pulse config from NVS.
+  \item Call \texttt{sm\_init()} — resolves any mid-command reboot state.
+  \item Subscribe task watchdog.
+  \item Start \texttt{wifi\_manager}; wait for IP (blocking up to timeout).
+  \item Start \texttt{mqtt\_handler}; wait for MQTT connected event.
+  \item If \texttt{pending\_reack} set by \texttt{sm\_init()}: re-publish fail ack.
+  \item Start \texttt{heartbeat} task.
+  \item Enter command-execution loop (FreeRTOS task notify wait).
+\end{enumerate}
+
+\subsection{\texttt{nvs\_manager} — Persistence Library}
+
+A thin layer over ESP-IDF NVS providing typed accessors for three namespaces:
+\texttt{"cfg"} (device identity), \texttt{"pulse"} (pulse parameters),
+\texttt{"cmd"} (command idempotency record), and \texttt{"prfl"} (preset
+profiles). All writes use \texttt{nvs\_commit()} for power-safe two-phase
+commit semantics guaranteed by ESP-IDF's page-rotation algorithm.
+
+\textbf{Health counter sub-namespace:} \texttt{"hlth"} — See
+Section~\ref{sec:counters}.
+
+\subsection{\texttt{state\_machine} — Command Lifecycle (Library + Mutex)}
+
+Enforces the five-state device lifecycle: \texttt{IDLE} →
+\texttt{PREPARED} → \texttt{EXECUTING} → \texttt{EXECUTED}, plus an
+\texttt{ERROR} state for unrecoverable conditions. Protects all transitions
+with a FreeRTOS mutex. Full description in Section~\ref{sec:statemachine}.
+
+\subsection{\texttt{pulse\_engine} — ISR-Driven Pulse Generator}
+
+Uses \texttt{esp\_timer} (runs in an \texttt{IRAM\_ATTR} callback at ESP
+timer task priority~22) to generate precisely timed GPIO pulse trains. Each
+pulse: assert GPIO $\to$ wait \texttt{pulse\_width\_ms} $\to$ de-assert $\to$
+wait \texttt{pulse\_gap\_ms} $\to$ repeat. Calls \texttt{sm\_update\_progress()}
+after each pulse. On completion, notifies \texttt{app\_main} via task
+notification.
+
+\subsection{\texttt{wifi\_manager} — Connectivity (esp\_event)}
+
+Manages station (STA) and access-point (AP) Wi-Fi modes. STA reconnect uses
+exponential backoff: $2\,\text{s} \to 4\,\text{s} \to 8\,\text{s} \to \ldots
+\to 60\,\text{s}$. Triggers AP (installer) mode when installer button held
+3~s at boot or \texttt{installer\_mode} NVS flag is set.
+
+\subsection{\texttt{mqtt\_handler} — Command/Telemetry Gateway (esp\_mqtt)}
+
+Subscribes to \texttt{device/<id>/cmd} (QoS~1), parses JSON payload into
+\texttt{cmd\_descriptor\_t}, and calls back \texttt{app\_main} via queue.
+Publishes ACK, heartbeat, and log messages. Manages re-subscription on every
+MQTT reconnect.
+
+\subsection{\texttt{heartbeat} — Telemetry Task (Priority~3)}
+
+Periodically publishes the full device health snapshot to MQTT. Interval
+configurable: 10–120~s (default 30~s). Payload schema frozen in
+Section~\ref{sec:heartbeat}. Sets Last-Will Testament (LWT) at connect time.
+
+\subsection{\texttt{log\_manager} — Structured Event Log (Library + LittleFS)}
+
+Maintains a ring buffer of 128 structured log entries in RAM. On each append
+the entry is also written to \texttt{/lfs/events.bin} on the LittleFS
+partition. Oldest entries are overwritten when the ring is full.
+
+\subsection{\texttt{watchdog\_manager} — Reset Safety (Library)}
+
+Wraps ESP-IDF Task WDT subscriptions and intercepts the brownout-detection
+interrupt. On brownout: increments the \texttt{total\_brownouts} counter
+(batched write), flags a brownout event in NVS. Captures reset reason via
+\texttt{esp\_reset\_reason()} at boot and increments the appropriate counter
+(\texttt{total\_reboots}, \texttt{total\_watchdog\_resets}).
+
+\subsection{\texttt{ota\_manager} — HTTPS OTA Updater (On-Demand Task, Priority~5)}
+
+Spawned by either MQTT trigger or installer UI. Downloads firmware over
+HTTPS with TLS certificate verification, writes to the inactive OTA
+partition, marks it \texttt{PENDING\_VERIFY}, and reboots. Post-reboot
+confirmation logic in Section~\ref{sec:ota}.
+
+\subsection{\texttt{installer\_ui} — Setup Wizard (esp\_httpd)}
+
+Serves an embedded single-page application (HTML/JS/CSS compiled into flash)
+over HTTP on port~80 in AP mode. Exposes a REST API for device configuration,
+pulse testing, OTA triggering, and profile management.
+
+% ============================================================
+\section{FreeRTOS Task Model}
+\label{sec:freertos}
+% ============================================================
+
+\subsection{Priority Table}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{L{4cm} C{2cm} C{2cm} L{5cm}}
+  \toprule
+  \textbf{Task} & \textbf{Priority} & \textbf{Stack} & \textbf{Notes} \\
+  \midrule
+  \texttt{esp\_timer} (ISR)  & 22 (ISR) & — & Pulse engine callback; IRAM\_ATTR \\
+  \texttt{app\_main}         & 5        & 8~KB & Orchestration; must not block \\
+  \texttt{ota\_task}         & 5        & 8~KB & Spawned on demand; exits on completion \\
+  \texttt{mqtt} (internal)   & 5        & 6~KB & esp\_mqtt internal task \\
+  \texttt{httpd} (internal)  & 5        & 5~KB & esp\_httpd internal task \\
+  \texttt{heartbeat}         & 3        & 4~KB & Periodic telemetry; non-critical \\
+  \texttt{idle} (FreeRTOS)   & 0        & —    & Stack monitoring hook enabled \\
+  \bottomrule
+\end{tabular}
+\caption{FreeRTOS Task Priority Table}
+\label{tab:freertos}
+\end{table}
+
+\subsection{Memory Layout}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{L{5cm} L{3cm} L{5.5cm}}
+  \toprule
+  \textbf{Region} & \textbf{Size} & \textbf{Purpose} \\
+  \midrule
+  IRAM (pulse ISR)        & $\sim$1~KB   & Timer callback: deterministic latency \\
+  DRAM (log ring buffer)  & $\sim$25~KB  & 128 $\times$ $\sim$200~B per entry \\
+  HTTP server stack       & 5~KB         & Installer wizard \\
+  MQTT buffer             & 4~KB         & sdkconfig tx/rx buffers \\
+  Main task stack         & 8~KB         & Orchestration + JSON parse \\
+  OTA write buffer        & 16~KB        & HTTPS download scratch \\
+  Free heap (target)      & $>$120~KB    & Monitored in heartbeat \\
+  \bottomrule
+\end{tabular}
+\caption{Significant Memory Allocations}
+\label{tab:memory}
+\end{table}
+
+% ============================================================
+\section{Hardware Abstraction Layer (HAL)}
+\label{sec:hal}
+% ============================================================
+
+All hardware-specific calls are isolated behind a HAL interface. During V1
+the HAL maps directly to ESP32-S3 GPIO / timer / ADC drivers. When transitioning
+to the production PCB, only the HAL implementation changes; all state machine,
+MQTT, and persistence logic is unaffected.
+
+\subsection{GPIO Pin Assignments}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{C{1.5cm} L{4cm} L{7cm}}
+  \toprule
+  \textbf{GPIO} & \textbf{Function} & \textbf{Notes} \\
+  \midrule
+  25 & Output \#1 — PhotoMOS & Active HIGH → normally-open contact closes \\
+  26 & Output \#2 — Relay    & Active HIGH → energises relay coil (NO mode) \\
+  27 & Output \#3 — OC       & Active HIGH → sinks to GND via open-collector \\
+  0  & Installer button      & Hold 3~s at boot: enter AP/installer mode \\
+  7  & ADC1\_CH6 (optional)  & Supply voltage sampling; ESP32-S3 ADC1 channel~6 (see Section~\ref{sec:vt}) \\
+  \bottomrule
+\end{tabular}
+\caption{GPIO Pin Assignment Reference}
+\label{tab:gpio}
+\end{table}
+
+\subsection{Output Type Selection}
+
+The output type is configurable per deployment via NVS:
+
+\begin{table}[H]
+\centering
+\begin{tabular}{C{1.5cm} L{3.5cm} L{7.5cm}}
+  \toprule
+  \textbf{Code} & \textbf{Type} & \textbf{Description} \\
+  \midrule
+  0 & \texttt{OUTPUT\_PHOTOMOS}  & Solid-state PhotoMOS relay, normally open \\
+  1 & \texttt{OUTPUT\_RELAY\_NO} & Electromechanical relay, normally open \\
+  2 & \texttt{OUTPUT\_RELAY\_NC} & Electromechanical relay, normally closed (logic inverted) \\
+  3 & \texttt{OUTPUT\_OC}        & Open-collector transistor, active LOW sink \\
+  \bottomrule
+\end{tabular}
+\caption{Supported Output Types}
+\label{tab:outputs}
+\end{table}
+
+% ============================================================
+\section{State Machine}
+\label{sec:statemachine}
+% ============================================================
+
+\subsection{State Definitions}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{L{2.8cm} C{1.5cm} L{9.5cm}}
+  \toprule
+  \textbf{State} & \textbf{Code} & \textbf{Description} \\
+  \midrule
+  \texttt{IDLE}      & 0 & No active command. Ready to accept the next \texttt{cmd\_id}. \\
+  \texttt{PREPARED}  & 1 & Command accepted and persisted to NVS. GPIO not yet asserted. \\
+  \texttt{EXECUTING} & 2 & Pulse train in progress. NVS progress counter updated per-pulse. \\
+  \texttt{EXECUTED}  & 3 & All pulses done (or partial on brownout). ACK pending/sent. \\
+  \texttt{ERROR}     & 4 & Fatal condition (WDT, panic). Auto-resolved to IDLE on next boot. \\
+  \bottomrule
+\end{tabular}
+\caption{State Machine States}
+\label{tab:states}
+\end{table}
+
+\subsection{Transition Diagram (Including All Recovery Paths)}
+
+\begin{figure}[H]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  font=\small,
+  every node/.style={align=center},
+  arr/.style={-Stealth, thick},
+  darr/.style={-Stealth, thick, dashed},
+  lbl/.style={font=\scriptsize, fill=white, inner sep=1.5pt, align=center}
+]
+
+%% ── States ────────────────────────────────────────────────────────────────
+%%  Top row (y=0):    IDLE ──── PREPARED ──── EXECUTING
+%%  Bottom row (y=-8):ERROR                   EXECUTED
+\node[stateIdle]      at ( 0,  0)  (idle) {\texttt{IDLE}};
+\node[statePrepared]  at ( 7,  0)  (prep) {\texttt{PREPARED}};
+\node[stateExecuting] at (14,  0)  (exec) {\texttt{EXECUTING}};
+\node[stateExecuted]  at (14, -8)  (done) {\texttt{EXECUTED}};
+\node[stateError]     at ( 0, -8)  (err)  {\texttt{ERROR}};
+
+%% ── (1) Forward transitions ──────────────────────────────────────────────
+\draw[arr, color=espblue]
+  (idle) -- node[lbl, above]{new \texttt{cmd\_id}\\ NVS: write PREPARED}
+  (prep);
+
+\draw[arr, color=stateorange]
+  (prep) -- node[lbl, above]{begin execution\\ NVS: write EXECUTING}
+  (exec);
+
+\draw[arr, color=statepurple]
+  (exec) -- node[lbl, right]{all pulses fired\\ NVS: write EXECUTED}
+  (done);
+
+%% ── (2) EXECUTED → IDLE ──────────────────────────────────────────────────
+%% Route: done.south → down 1.2 → left 17.7 (x≈-3.7) → up 9.7 (y=0) → idle.west
+\draw[arr, color=stategreen]
+  (done.south) -- ++(0,-1.2)
+  -- node[lbl, below]{ACK sent / re-ACK \quad NVS: clear \texttt{cmd\_id}}
+  ++(-17.7,0)
+  -- ++(0,9.7)
+  -- (idle.west);
+
+%% ── (3) Any state → ERROR (WDT / panic / fatal fault) ───────────────────
+\node[statered!20, draw=statered, rounded corners=3pt,
+      font=\scriptsize, minimum width=13cm] at (7, 2.0) (err_note)
+  {Any state $\xrightarrow{\text{WDT / panic / fatal fault}}$ \texttt{ERROR}};
+\draw[arr, color=statered] (err_note.west)  -- (idle.north);
+\draw[arr, color=statered] (err_note.south) -- (prep.north);
+\draw[arr, color=statered] (err_note.east)  -- (exec.north);
+
+%% ── (4) ERROR → IDLE ─────────────────────────────────────────────────────
+%% Route: err.west → left 1.25 (x≈-2.5) → up 7.45 (y≈-0.55) → idle.south
+\draw[darr, color=statered]
+  (err.west) -- ++(-1.25,0)
+  -- node[lbl, left]{reboot\\ $\Rightarrow$ sm\_init()}
+  ++(0,7.45)
+  -- (idle.south);
+
+\end{tikzpicture}%
+}
+\caption{Core State Machine Transitions.
+  \textit{Boot-time recovery paths (NVS state $\in$
+  \{PREPARED, EXECUTING, EXECUTED\} at power-on) are omitted here for
+  clarity; see the Reboot Recovery Matrix in the table below.}}
+\label{fig:statemachine}
+\end{figure}
+
+\subsection{Reboot Recovery Matrix}
+
+The following table defines the exact recovery action for every persisted
+state found by \texttt{sm\_init()} at boot. \textbf{This is the canonical
+recovery contract} — no ambiguity is permitted.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{L{3cm} L{4cm} L{7cm}}
+  \toprule
+  \textbf{NVS State at Boot} & \textbf{Recovery Action} & \textbf{Rationale} \\
+  \midrule
+  \texttt{IDLE} &
+    Normal boot. &
+    No command in flight. \\
+  \addlinespace
+  \texttt{PREPARED} &
+    Clear NVS record. Return to \texttt{IDLE}. &
+    Pulse was never started. The backend will re-publish the same
+    \texttt{cmd\_id}; the firmware re-accepts it as a new command. \\
+  \addlinespace
+  \texttt{EXECUTING} &
+    Mark state as \texttt{EXECUTED}. Set \texttt{success=false}, reason
+    \texttt{"partial: brownout/reboot mid-execution"}. Set
+    \texttt{pending\_reack=true}. &
+    One or more pulses may have fired. To avoid duplicate dispensing, the
+    command is retired as a partial failure. The ACK is re-published as soon
+    as MQTT reconnects. \\
+  \addlinespace
+  \texttt{EXECUTED} &
+    Set \texttt{pending\_reack=true}. Return to \texttt{IDLE}. &
+    Pulses completed but ACK may not have been received by broker. Re-publish
+    ACK (success or fail as recorded) on MQTT reconnect. \\
+  \addlinespace
+  \texttt{ERROR} &
+    Increment \texttt{total\_watchdog\_resets}. Return to \texttt{IDLE}. &
+    Clean slate after fatal condition. \\
+  \addlinespace
+  NVS corrupt / missing &
+    Re-initialise NVS namespace. Return to \texttt{IDLE}. Log corruption event. &
+    Flash corruption or first boot. \\
+  \bottomrule
+\end{tabular}
+\caption{Boot Recovery Matrix}
+\label{tab:recovery}
+\end{table}
+
+\subsection{Idempotency Guards}
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Duplicate detection.} If the received \texttt{cmd\_id} matches
+    the last \texttt{EXECUTED} record, \texttt{SM\_ERR\_DUPLICATE} is
+    returned and the cached ACK is re-published immediately without re-firing
+    the pulse engine.
+
+  \item \textbf{Atomic PREPARING.} NVS is written with state
+    \texttt{PREPARED} \emph{before} any GPIO activity. If power is lost
+    between NVS write and pulse 1, recovery lands in the safe
+    \texttt{PREPARED} path.
+
+  \item \textbf{EXECUTING persistence before first pulse.} NVS is updated to
+    \texttt{EXECUTING} \emph{before} the hardware timer is armed. This
+    guarantees that a reboot after even a single pulse is detected correctly.
+
+  \item \textbf{Per-pulse progress.} \texttt{pulses\_executed} is written to
+    NVS after every pulse via \texttt{sm\_update\_progress()}, providing
+    accurate partial counts in post-brownout ACKs.
+
+  \item \textbf{Anti-spam.} \texttt{SM\_ERR\_BUSY} is returned if a new
+    command arrives while \texttt{EXECUTING}.
+
+  \item \textbf{Mutex bounded timeout.} The state machine mutex is
+    \textbf{always} acquired with a bounded timeout
+    (\texttt{pdMS\_TO\_TICKS(5000)}) rather than \texttt{portMAX\_DELAY}.
+    If acquisition fails, the call returns \texttt{SM\_ERR\_MUTEX\_TIMEOUT};
+    \texttt{app\_main} retires the command with \texttt{success=false} and
+    logs a \texttt{sm\_mutex\_timeout} event. This prevents the Task WDT
+    from firing on a mutex deadlock, preserving the NVS flush path.
+
+  \item \textbf{Safety cap.} \texttt{PULSE\_MAX\_PER\_CMD = 200} — absolute
+    ceiling enforced in the pulse engine regardless of the command payload.
+\end{enumerate}
+
+% ============================================================
+\section{MQTT Communication Flow}
+\label{sec:mqtt}
+% ============================================================
+
+\subsection{Topic Schema}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{L{1.5cm} L{4.5cm} C{1.2cm} C{1.5cm} L{4.5cm}}
+  \toprule
+  \textbf{Dir.} & \textbf{Topic Pattern} & \textbf{QoS} & \textbf{Retain} & \textbf{Description} \\
+  \midrule
+  Sub  & \texttt{device/<id>/cmd}       & 1 & — & Incoming pulse commands \\
+  Pub  & \texttt{device/<id>/ack}       & 1 & 0 & Execution acknowledgement \\
+  Pub  & \texttt{device/<id>/heartbeat} & 0 & 1 & Periodic health snapshot \\
+  Pub  & \texttt{device/<id>/log}       & 0 & 0 & Log entry export \\
+  Sub  & \texttt{device/<id>/ota/start} & 1 & — & OTA trigger URL \\
+  Sub  & \texttt{device/<id>/diag/req}  & 1 & — & Remote diagnostic request \\
+  Pub  & \texttt{device/<id>/diag/resp} & 1 & 0 & Remote diagnostic response \\
+  Sub  & \texttt{device/<id>/ctrl}      & 1 & — & Control commands (reboot, etc.) \\
+  \bottomrule
+\end{tabular}
+\caption{MQTT Topic Schema}
+\label{tab:topics}
+\end{table}
+
+\subsection{Command Payload (Backend \texorpdfstring{$\to$}{->} Device)}
+
+\begin{lstlisting}[style=jsonstyle, caption={Command Payload — Pulse Count Mode}, label={lst:cmdpulse}]
+{
+  "cmd_id": "550e8400-e29b-41d4-a716-446655440000",
+  "pulses": 5
+}
+\end{lstlisting}
+
+\begin{lstlisting}[style=jsonstyle, caption={Command Payload — Amount Mode}, label={lst:cmdamount}]
+{
+  "cmd_id": "550e8400-e29b-41d4-a716-446655440001",
+  "amount_cents": 100
+}
+\end{lstlisting}
+
+\textbf{Field rules:}
+\begin{itemize}[nosep,leftmargin=*]
+  \item \texttt{cmd\_id} — UUIDv4; unique per command; MUST be present.
+  \item \texttt{pulses} and \texttt{amount\_cents} are mutually exclusive.
+  \item \texttt{amount\_cents}: integer Swiss centimes;
+    firmware converts to pulse count using \texttt{pulses\_per\_chf} config.
+\end{itemize}
+
+\subsection{Acknowledgement Payload (Device \texorpdfstring{$\to$}{->} Backend)}
+
+\begin{lstlisting}[style=jsonstyle, caption={ACK — Success}, label={lst:ackok}]
+{
+  "cmd_id": "550e8400-e29b-41d4-a716-446655440000",
+  "success": true,
+  "pulses_done": 5,
+  "reason": ""
+}
+\end{lstlisting}
+
+\begin{lstlisting}[style=jsonstyle, caption={ACK — Partial Failure (brownout)}, label={lst:ackfail}]
+{
+  "cmd_id": "550e8400-e29b-41d4-a716-446655440000",
+  "success": false,
+  "pulses_done": 2,
+  "reason": "partial: brownout/reboot mid-execution"
+}
+\end{lstlisting}
+
+\subsection{QoS \& Reconnect Handling}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{L{5.5cm} L{8cm}}
+  \toprule
+  \textbf{Scenario} & \textbf{Handled By} \\
+  \midrule
+  Broker retransmit while offline          & Firmware idempotency via \texttt{cmd\_id} check \\
+  Device offline — broker queues messages  & Broker QoS~1 session persistence \\
+  ACK lost (device $\to$ broker)           & Ack published at-least-once; no re-execution risk \\
+  Double delivery on reconnect             & \texttt{SM\_ERR\_DUPLICATE} $\to$ re-ACK cached result \\
+  ACK after power-loss                     & \texttt{pending\_reack} flag resolved in \texttt{sm\_init()} \\
+  Wi-Fi drop reconnect backoff             & Exponential: 2~s $\to$ 4~s $\to$ … $\to$ 60~s \\
+  MQTT auto-reconnect delay                & \texttt{MQTT\_RECONNECT\_DELAY\_MS = 5000~ms} \\
+  \bottomrule
+\end{tabular}
+\caption{QoS and Reconnect Scenario Matrix}
+\label{tab:qos}
+\end{table}
+
+\textbf{Last-Will Testament (LWT):} Set at connect time.\\
+Topic: \texttt{device/<id>/heartbeat}, QoS~1, Retain~1.
+\begin{lstlisting}[style=jsonstyle, caption={LWT Payload}]
+{ "online": false }
+\end{lstlisting}
+
+% ============================================================
+\section{Command Execution Data Flow}
+\label{sec:dataflow}
+% ============================================================
+
+\subsection{Normal (Happy Path)}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  actor/.style={rectangle, draw=espblue, thick, fill=espblue!10,
+                minimum width=2.6cm, minimum height=0.75cm,
+                align=center, font=\footnotesize\bfseries},
+  lbl/.style={font=\scriptsize, align=center},
+  msg/.style={-Stealth, thick, espblue},
+  ret/.style={-Stealth, thick, espgreen!70!black}
+]
+
+%% ── Actor headers ────────────────────────────────────────────────────────
+\node[actor] at (0,   0) (broker) {MQTT\\Broker};
+\node[actor] at (3.4, 0) (mqttH)  {mqtt\_\\handler};
+\node[actor] at (6.2, 0) (smN)    {state\_\\machine};
+\node[actor] at (9.0, 0) (nvs)    {nvs\_\\manager};
+\node[actor] at (11.8,0) (pulse)  {pulse\_\\engine};
+
+%% ── Lifelines ────────────────────────────────────────────────────────────
+\foreach \a in {broker, mqttH, smN, nvs, pulse}{
+  \draw[gray!35, thick, dashed] (\a.south) -- ++(0,-10.5);
+}
+
+%% ── Messages ─────────────────────────────────────────────────────────────
+% 1. cmd published
+\draw[msg] ([yshift=-0.9cm]broker.south) --
+  node[above, lbl]{\texttt{cmd}  QoS~1} ([yshift=-0.9cm]mqttH.south);
+
+% 2. parse + forward
+\draw[msg] ([yshift=-1.9cm]mqttH.south) --
+  node[above, lbl]{on\_mqtt\_command()} ([yshift=-1.9cm]smN.south);
+
+% 3. write PREPARED
+\draw[msg] ([yshift=-2.8cm]smN.south) --
+  node[above, lbl]{write PREPARED} ([yshift=-2.8cm]nvs.south);
+
+% 4. notify app_main (self arrow)
+\draw[msg] ([yshift=-3.7cm]smN.south) -- ++(0.5,0)
+  arc(90:-90:0.22) -- ([yshift=-4.15cm]smN.south)
+  node[right, lbl, xshift=1mm]{notify\\app\_main};
+
+% 5. write EXECUTING
+\draw[msg] ([yshift=-4.9cm]smN.south) --
+  node[above, lbl]{write EXECUTING} ([yshift=-4.9cm]nvs.south);
+
+% 6. fire pulses
+\draw[msg] ([yshift=-5.8cm]smN.south) --
+  node[above, lbl]{pulse\_engine\_fire()} ([yshift=-5.8cm]pulse.south);
+
+% 7. update progress (per pulse)
+\draw[ret] ([yshift=-6.8cm]pulse.south) --
+  node[above, lbl]{update\_progress() \texttimes N} ([yshift=-6.8cm]nvs.south);
+
+% 8. on_pulse_done callback
+\draw[ret] ([yshift=-7.8cm]pulse.south) --
+  node[above, lbl]{on\_pulse\_done(done)} ([yshift=-7.8cm]smN.south);
+
+% 9. write EXECUTED
+\draw[msg] ([yshift=-8.7cm]smN.south) --
+  node[above, lbl]{write EXECUTED} ([yshift=-8.7cm]nvs.south);
+
+% 10. ack published
+\draw[ret] ([yshift=-9.6cm]mqttH.south) --
+  node[above, lbl]{\texttt{ack} QoS~1} ([yshift=-9.6cm]broker.south);
+
+\end{tikzpicture}
+\caption{Normal Command Execution Sequence Diagram}
+\label{fig:normalflow}
+\end{figure}
+
+\subsection{Wi-Fi / MQTT Drop During Idle}
+
+\begin{enumerate}[leftmargin=*,nosep]
+  \item Router disconnects. \texttt{wifi\_manager} fires disconnect event.
+  \item Reconnect attempts with exponential backoff.
+  \item Broker queues the \texttt{cmd} message (QoS~1 persistent session).
+  \item Wi-Fi reconnects. MQTT reconnects. Re-subscribes to \texttt{cmd} topic.
+  \item Broker delivers queued message. Firmware processes with idempotency check.
+  \item Exactly one ACK produced. No duplicate execution.
+\end{enumerate}
+
+\subsection{Power-Loss During EXECUTING}
+
+\begin{enumerate}[leftmargin=*,nosep]
+  \item Power fails. Pulse train stops mid-execution.
+  \item \texttt{EXECUTING} state + \texttt{pulses\_executed=N} persisted in NVS.
+  \item Device reboots. \texttt{sm\_init()} finds \texttt{EXECUTING}.
+  \item Marks as \texttt{EXECUTED(fail)}, sets \texttt{pending\_reack=true}.
+  \item After MQTT reconnect: publishes fail ACK with \texttt{pulses\_done=N}.
+  \item If same \texttt{cmd\_id} re-delivered by broker: \texttt{SM\_ERR\_DUPLICATE} $\to$ cached ACK sent. No re-execution.
+\end{enumerate}
+
+% ============================================================
+\section{Heartbeat Payload Schema (Frozen)}
+\label{sec:heartbeat}
+% ============================================================
+
+\begin{mdframed}[style=warningbox]
+  \textbf{SCHEMA FROZEN at Milestone 1.} The heartbeat payload schema below
+  must not be changed without a formal addendum. Backend monitoring,
+  alerting, and dashboard systems depend on these exact field names.
+\end{mdframed}
+
+\begin{lstlisting}[style=jsonstyle, caption={Heartbeat Full Payload Schema (v1.0)}, label={lst:heartbeat}]
+{
+  "device_id":              "pulse-ctrl-0001",
+  "fw_version":             "1.0.0",
+  "uptime_seconds":         3600,
+  "last_cmd_id":            "550e8400-e29b-41d4-a716-446655440000",
+  "last_cmd_status":        "ok",
+  "rssi":                   -65,
+  "free_heap":              182000,
+  "total_reboots":          12,
+  "total_brownouts":        3,
+  "total_watchdog_resets":  1,
+  "total_mqtt_reconnects":  8,
+  "total_cmd_executed":     2540,
+  "total_cmd_failed":       2,
+  "internal_temperature":   42.5,
+  "supply_voltage_sample":  24.1,
+  "online":                 true
+}
+\end{lstlisting}
+
+\textbf{Field descriptions:}
+
+\begin{longtable}{L{4.5cm} L{2cm} L{7cm}}
+  \toprule
+  \textbf{Field} & \textbf{Type} & \textbf{Description} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Field} & \textbf{Type} & \textbf{Description} \\
+  \midrule
+  \endhead
+  \texttt{device\_id}             & string  & Unique device identifier (max 32 chars) \\
+  \texttt{fw\_version}            & string  & Semantic version string \\
+  \texttt{uptime\_seconds}        & uint32  & Seconds since last reboot \\
+  \texttt{last\_cmd\_id}          & string  & UUID of the most recent command \\
+  \texttt{last\_cmd\_status}      & string  & \texttt{"idle"}\,|\,\texttt{"ok"}\,|\,\texttt{"fail"}\,|\,\texttt{"executing"} \\
+  \texttt{rssi}                   & int8    & Wi-Fi RSSI in dBm \\
+  \texttt{free\_heap}             & uint32  & Free heap bytes (real-time) \\
+  \texttt{total\_reboots}         & uint32  & Cumulative reboot count (persisted) \\
+  \texttt{total\_brownouts}       & uint32  & Cumulative brownout events (persisted) \\
+  \texttt{total\_watchdog\_resets}& uint32  & Cumulative WDT resets (persisted) \\
+  \texttt{total\_mqtt\_reconnects}& uint32  & Cumulative MQTT reconnects (persisted) \\
+  \texttt{total\_cmd\_executed}   & uint32  & Cumulative successful commands (persisted) \\
+  \texttt{total\_cmd\_failed}     & uint32  & Cumulative failed commands (persisted) \\
+  \texttt{internal\_temperature}  & float32 & ESP32-S3 internal sensor (\texttt{temperature\_sensor\_driver} API, $^\circ$C); null if unavailable \\
+  \texttt{supply\_voltage\_sample}& float32 & ADC-sampled supply voltage (V); null if ADC not wired \\
+  \texttt{online}                 & bool    & Always \texttt{true} in live heartbeat; \texttt{false} in LWT \\
+  \bottomrule
+  \caption{Heartbeat Payload Field Reference}
+  \label{tab:heartbeat}
+\end{longtable}
+
+% ============================================================
+\section{Cumulative Health Counters}
+\label{sec:counters}
+% ============================================================
+
+\subsection{Persistence Strategy}
+
+All cumulative counters are stored in NVS namespace \texttt{"hlth"} as a
+single blob \texttt{"hlth\_rec"} (\texttt{health\_counters\_t} struct,
+$\sim$28 bytes). The blob is loaded at boot and held in RAM. Writes use a
+\textbf{batched flush} approach:
+
+\begin{itemize}[leftmargin=*,nosep]
+  \item In-RAM counters are incremented immediately on each event (no NVS
+    write per event).
+  \item An NVS flush (\texttt{nvs\_set\_blob} + \texttt{nvs\_commit}) is
+    triggered after every $N$ increments (default: \texttt{HEALTH\_FLUSH\_THRESHOLD = 10})
+    or on a configurable timer (default every 5~minutes).
+  \item On brownout detection (interrupt), a synchronous flush is
+    attempted before reset.
+  \item On clean shutdown/reboot commands, a synchronous flush is performed.
+\end{itemize}
+
+This strategy limits NVS wear to $\leq$12 writes/hour under extreme
+conditions while ensuring counter accuracy within $\pm$\texttt{HEALTH\_FLUSH\_THRESHOLD}
+events across unexpected power loss.
+
+\subsection{Counter Definitions}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{L{5cm} L{3cm} L{5.5cm}}
+  \toprule
+  \textbf{Counter} & \textbf{Reset Policy} & \textbf{Increment Trigger} \\
+  \midrule
+  \texttt{total\_reboots}          & Never (explicit req.) & Any reboot \\
+  \texttt{total\_brownouts}        & Never & Brownout ISR fires \\
+  \texttt{total\_watchdog\_resets} & Never & Reset reason = WDT at boot \\
+  \texttt{total\_mqtt\_reconnects} & Never & MQTT connected event (after attempt) \\
+  \texttt{total\_cmd\_executed}    & Never & ACK published with \texttt{success=true} \\
+  \texttt{total\_cmd\_failed}      & Never & ACK published with \texttt{success=false} \\
+  \bottomrule
+\end{tabular}
+\caption{Cumulative Health Counter Definitions}
+\label{tab:counters}
+\end{table}
+
+% ============================================================
+\section{NVS Design \& Persistence Strategy}
+\label{sec:nvs}
+% ============================================================
+
+\subsection{Partition Definition}
+
+\begin{lstlisting}[style=shellstyle, caption={partitions.csv excerpt}]
+# Name,   Type, SubType,  Offset,   Size,     Flags
+nvs,      data, nvs,      0x9000,   0x8000,
+\end{lstlisting}
+
+Size: 32~KB = 8 pages $\times$ 4~KB. Expanded from 24~KB to provide
+additional NVS page headroom for long-lifetime industrial deployments.
+ESP-IDF NVS uses power-failure-safe
+page rotation; each page supports up to $\sim$4,000 entries before rotation.
+
+\subsection{Namespace Layout}
+
+\begin{longtable}{L{1.8cm} L{2.5cm} L{2.5cm} L{7cm}}
+  \toprule
+  \textbf{Namespace} & \textbf{Key} & \textbf{Type / Size} & \textbf{Description} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Namespace} & \textbf{Key} & \textbf{Type / Size} & \textbf{Description} \\
+  \midrule
+  \endhead
+  \texttt{"cfg"}  & \texttt{"dev\_cfg"}  & blob $\sim$340~B & \texttt{device\_config\_t}: device ID, location, Wi-Fi, MQTT URI, credentials \\
+  \texttt{"pulse"}& \texttt{"pulse\_cfg"}& blob $\sim$28~B  & \texttt{pulse\_config\_t}: output type, width, gap, rate, CHF mapping \\
+  \texttt{"cmd"}  & \texttt{"cmd\_rec"}  & blob $\sim$188~B & \texttt{cmd\_record\_t}: last cmd\_id, state, pulses requested/executed, fail\_reason \\
+  \texttt{"prfl"} & \texttt{"prfl\_0..2"}& blob $\sim$28~B $\times$3 & Profile presets A/B/C \\
+  \texttt{"hlth"} & \texttt{"hlth\_rec"} & blob $\sim$28~B  & \texttt{health\_counters\_t}: all cumulative counters \\
+  \bottomrule
+  \caption{NVS Namespace and Key Layout}
+  \label{tab:nvs}
+\end{longtable}
+
+\subsection{Write Frequency Analysis}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{L{4cm} L{2.5cm} L{3cm} L{4cm}}
+  \toprule
+  \textbf{Event} & \textbf{NVS Writes} & \textbf{Frequency} & \textbf{Namespace} \\
+  \midrule
+  Command PREPARED   & 1 & Each command & \texttt{"cmd"} \\
+  Command EXECUTING  & 1 & Each command & \texttt{"cmd"} \\
+  Per-pulse progress & 1/pulse (up to 200) & Per command & \texttt{"cmd"} \\
+  \multicolumn{4}{l}{\footnotesize\textit{\textbf{Pending decision:} batch to 1 write / $N$=5 pulses — see Section~\ref{sec:stability}, Per-Pulse NVS Write Strategy.}} \\
+  Command EXECUTED   & 1 & Each command & \texttt{"cmd"} \\
+  Health counter flush & 1 & Every 10 events or 5~min & \texttt{"hlth"} \\
+  Config save        & 1 & Manual / OTA & \texttt{"cfg"}/\texttt{"pulse"} \\
+  Log append         & 1 LittleFS write & Each command & \texttt{/lfs/events.bin} \\
+  \bottomrule
+\end{tabular}
+\caption{NVS Write Frequency Estimate}
+\label{tab:nvswrites}
+\end{table}
+
+\textbf{Endurance analysis:} At 1,000~commands/day $\times$ 7~pulses avg
+$\times$ 3~NVS writes/pulse $\approx$ 21,000~writes/day. NVS page capacity
+across 8~pages (32~KB): $\sim$32,000~entries before page rotation. ESP32-S3 flash
+endurance: 100,000~erase cycles per sector. Estimated NVS endurance:
+$100,000 \times 8 \div 21,000 \approx$ \textbf{38~years} at this workload.
+
+\subsection{NVS Corruption Recovery}
+
+On \texttt{nvs\_open()} or \texttt{nvs\_get\_blob()} returning
+\texttt{ESP\_ERR\_NVS\_INVALID\_STATE} or \texttt{ESP\_ERR\_NVS\_NO\_FREE\_PAGES}:
+
+\begin{enumerate}[leftmargin=*,nosep]
+  \item Log a \textbf{critical} corruption event to LittleFS.
+  \item Call \texttt{nvs\_flash\_erase()} to wipe the NVS partition.
+  \item Re-initialise with \texttt{nvs\_flash\_init()}.
+  \item Re-apply compiled-in defaults for all namespaces.
+  \item Boot into installer AP mode to allow reconfiguration.
+  \item Publish a diagnostic alert on MQTT if connection available.
+\end{enumerate}
+
+% ============================================================
+\section{Flash Partition Layout}
+\label{sec:partitions}
+% ============================================================
+
+\begin{table}[H]
+\centering
+\begin{tabular}{L{2.5cm} C{1.8cm} C{2cm} L{7cm}}
+  \toprule
+  \textbf{Label} & \textbf{Offset} & \textbf{Size} & \textbf{Purpose} \\
+  \midrule
+  \texttt{nvs}      & \texttt{0x9000}   & 32~KB    & Config + idempotency NVS (expanded for headroom) \\
+  \texttt{otadata}  & \texttt{0x11000}  & 8~KB     & OTA active-partition pointer \\
+  \texttt{phy\_init}& \texttt{0x13000}  & 4~KB     & RF calibration data \\
+  \texttt{factory}  & \texttt{0x20000}  & 2048~KB  & Recovery / initial firmware (never OTA-overwritten) \\
+  \texttt{ota\_0}   & \texttt{0x220000} & 3072~KB  & OTA slot A \\
+  \texttt{ota\_1}   & \texttt{0x520000} & 3072~KB  & OTA slot B \\
+  \texttt{littlefs} & \texttt{0x820000} & 7296~KB  & Event log ring buffer (LittleFS; $\sim$36,000 entries) \\
+  \texttt{coredump} & \texttt{0xF40000} & 768~KB   & Panic core dump capture (expanded) \\
+  \midrule
+  \textbf{Total}    & &                  \textbf{16~MB} & \\
+  \bottomrule
+\end{tabular}
+\caption{Flash Partition Map (16\,MB)}
+\label{tab:partitions}
+\end{table}
+
+\begin{mdframed}[style=infobox]
+  \textbf{Industrial Flash Selection.}
+  The 16\,MB variant (e.g.\ Winbond W25Q128 or equivalent) is the
+  \textbf{recommended minimum} for long-term industrial deployment.
+  It provides substantial headroom for firmware growth across multiple OTA
+  cycles, greatly expanded log storage for field diagnostics, and a large
+  coredump partition for post-mortem analysis. An 8\,MB variant can be
+  used if cost constraints require it; in that case, OTA slots should be
+  2048~KB each and LittleFS should be at least 1024~KB.
+  The 4\,MB variant is deprecated for new PCB designs.
+\end{mdframed}
+
+\textbf{Binary size constraint:} Firmware image must remain
+$<$2048~KB to fit within each 3072~KB OTA slot with comfortable margin
+for future growth.
+
+\textbf{LittleFS log storage:} 7296~KB $\div$ $\sim$200~B per entry
+$\approx$ \textbf{36,480 events}. Ring-buffer overwrites oldest.
+This is sufficient for years of field event history without remote retrieval.
+
+\textbf{Coredump:} Captured on panic by the ESP-IDF coredump component to
+the dedicated \texttt{coredump} partition. Retrievable via
+\texttt{idf.py coredump-info} during debug, or via the remote diagnostic
+API in production.
+
+% ============================================================
+\section{OTA Update \& Rollback Strategy}
+\label{sec:ota}
+% ============================================================
+
+\subsection{OTA Partition Strategy}
+
+Three firmware images are maintained at any time: \texttt{factory}
+(initial / recovery), \texttt{ota\_0} (slot A), \texttt{ota\_1} (slot B).
+OTA alternates between slots A and B. The factory partition is never
+modified by OTA and provides a guaranteed last-resort recovery image.
+
+\subsection{OTA Update Flow}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  fstep/.style={rectangle, rounded corners=4pt, draw=espblue, thick,
+                fill=espblue!10, minimum width=5.5cm, minimum height=0.9cm,
+                align=center, font=\small},
+  okstep/.style={rectangle, rounded corners=4pt, draw=espgreen!70!black, thick,
+                 fill=stategreen!15, minimum width=5.5cm, minimum height=0.9cm,
+                 align=center, font=\small},
+  rbstep/.style={rectangle, rounded corners=4pt, draw=statered, thick,
+                 fill=statered!15, minimum width=5.5cm, minimum height=0.9cm,
+                 align=center, font=\small},
+  arrow/.style={-Stealth, thick},
+  node distance=0.65cm
+]
+
+%% ── Main OTA flow (left column) ──────────────────────────────────────────
+\node[fstep]  (s1)  {Backend publishes OTA URL};
+\node[fstep,  below=of s1] (s2)  {\texttt{ota\_mgr\_start\_update(url)}};
+\node[fstep,  below=of s2] (s3)  {HTTPS download (TLS verified)};
+\node[fstep,  below=of s3] (s4)  {Validate: image magic + SHA256/CRC};
+\node[fstep,  below=of s4] (s5)  {Write firmware to inactive OTA slot};
+\node[fstep,  below=of s5] (s6)  {\texttt{esp\_ota\_set\_boot\_partition(slot)}\\
+                                   Mark slot \texttt{PENDING\_VERIFY}};
+\node[fstep,  below=of s6] (s7)  {\texttt{esp\_restart()}};
+\node[okstep, below=of s7] (s8)  {Boot new firmware};
+\node[okstep, below=of s8] (s9)  {\texttt{sm\_init()} + Wi-Fi + MQTT connect\\ (must complete within 30~s)};
+\node[okstep, below=of s9] (s10) {\texttt{ota\_mgr\_confirm()}\\
+                                   $\Rightarrow$ \texttt{mark\_app\_valid\_cancel\_rollback()}};
+
+\draw[arrow] (s1)--(s2)--(s3)--(s4)--(s5)--(s6)--(s7)--(s8)--(s9)--(s10);
+
+%% ── Rollback path (right column) ────────────────────────────────────────
+\node[rbstep, right=2.8cm of s8] (rb)
+  {Bootloader detects\\ \texttt{PENDING\_VERIFY}\\ $\Rightarrow$ auto-rollback\\ to previous slot};
+
+\draw[arrow, color=statered, dashed]
+  (s7.east) -- ++(1.4,0)
+  node[above, font=\scriptsize, align=center]{WDT timeout\\ or panic} -- ++(1.4,0)
+  |- (rb.north west);
+
+\draw[arrow, color=statered, dashed]
+  (rb.south) -- ++(0,-0.6)
+  node[below, font=\scriptsize]{Normal operation on previous slot};
+
+\end{tikzpicture}
+\caption{OTA Update and Rollback Flow}
+\label{fig:ota}
+\end{figure}
+
+\subsection{Rollback Trigger Conditions}
+
+An automatic rollback to the previous active partition is triggered if
+\textbf{any} of the following occur after booting into a
+\texttt{PENDING\_VERIFY} image:
+
+\begin{itemize}[leftmargin=*,nosep]
+  \item Task watchdog fires within the 30~s confirmation window.
+  \item Firmware panics (abort / undefined instruction / stack overflow).
+  \item \texttt{ota\_mgr\_confirm()} is not reached (boot or MQTT failure).
+\end{itemize}
+
+\textbf{Confirmation window:} 30~s controlled by
+\texttt{CONFIG\_BOOTLOADER\_APP\_ROLLBACK\_ENABLE=y}. The window starts at
+boot and closes when \texttt{esp\_ota\_mark\_app\_valid\_cancel\_rollback()}
+is called from \texttt{ota\_mgr\_confirm()}.
+
+\subsection{Anti-Rollback Version Control}
+
+Anti-rollback via \texttt{CONFIG\_BOOTLOADER\_APP\_ANTI\_ROLLBACK} is
+\textbf{disabled by default} to permit emergency downgrade during V1 field
+validation. It must be enabled for production mass-deployment by setting
+\texttt{CONFIG\_BOOTLOADER\_APP\_ANTI\_ROLLBACK=y} and incrementing
+\texttt{CONFIG\_BOOTLOADER\_APP\_SEC\_VER} with each breaking release.
+
+\subsection{OTA Triggering Methods}
+
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{MQTT:} Subscribe to \texttt{device/<id>/ota/start},
+    payload: \lstinline[style=jsonstyle]|{ "url": "https://..." }|
+  \item \textbf{Installer UI:} \texttt{POST /api/ota/start} via the wizard.
+  \item \textbf{Development:} \texttt{idf.py -p PORT app-flash}.
+\end{enumerate}
+
+% ============================================================
+\section{Fault \& Failure Definitions}
+\label{sec:faults}
+% ============================================================
+
+\begin{longtable}{L{3.5cm} L{4cm} L{6.5cm}}
+  \toprule
+  \textbf{Fault Type} & \textbf{Trigger Condition} & \textbf{Recovery Action} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Fault Type} & \textbf{Trigger Condition} & \textbf{Recovery Action} \\
+  \midrule
+  \endhead
+
+  \texttt{cmd\_failed} &
+  Command retired with \texttt{success=false}. &
+  ACK published. \texttt{total\_cmd\_failed} incremented. Logged. State returns to IDLE. \\
+  \addlinespace
+
+  \texttt{execution\_timeout} &
+  Pulse engine does not call \texttt{on\_pulse\_done()} within $(\text{pulses} \times (\text{width} + \text{gap}) + 2000)\,\text{ms}$. &
+  \texttt{app\_main} watchdog forces \texttt{sm\_finish\_execution(false, "timeout")}. ACK with partial count. \\
+  \addlinespace
+
+  \texttt{brownout\_event} &
+  ESP32-S3 brownout detector ISR fires (supply drops below the configured threshold,
+  default $\sim$2.44~V; threshold is software-programmable via
+  \texttt{esp\_brownout\_init()} config). &
+  Counter incremented. Batched flush attempted. System resets. Recovery via boot matrix. \\
+  \addlinespace
+
+  \texttt{output\_fail} &
+  GPIO output read-back does not match commanded level (requires feedback sense wire). &
+  \textbf{NOT SUPPORTED IN V1 HARDWARE.} No output feedback pin is wired on the V1 PCB.
+  This fault code is reserved for a future hardware revision. Any
+  reference to \texttt{output\_fail} in firmware constitutes a silent no-op
+  in V1 and must not be included in the acceptance test suite until
+  feedback circuitry is confirmed in the PCB design. \\
+  \addlinespace
+
+  \texttt{watchdog\_reset} &
+  Task WDT times out (any registered task fails to feed within 10~s). &
+  Reset reason stored. \texttt{total\_watchdog\_resets} incremented at next boot. State machine resolved via boot matrix. \\
+  \addlinespace
+
+  \texttt{mqtt\_reconnect\_event} &
+  MQTT connection lost and re-established. &
+  \texttt{total\_mqtt\_reconnects} incremented. Re-subscribe to \texttt{cmd} topic. Deliver \texttt{pending\_reack} if set. \\
+  \addlinespace
+
+  \texttt{nvs\_corruption} &
+  NVS init or read fails with partition error. &
+  Erase NVS. Re-init with defaults. Boot into installer AP mode. Publish diagnostic alert. \\
+  \addlinespace
+
+  \texttt{ota\_failure} &
+  HTTPS download fails, checksum mismatch, or write error. &
+  Abort OTA. Remain on current partition. Log and publish MQTT OTA-fail event. \\
+  \addlinespace
+
+  \texttt{ota\_rollback} &
+  New OTA image fails to confirm within window. &
+  Bootloader auto-boots previous slot. Device resumes normal operation. \\
+  \bottomrule
+  \caption{Fault and Failure Definitions}
+  \label{tab:faults}
+\end{longtable}
+
+% ============================================================
+\section{Voltage \& Temperature Sampling Strategy}
+\label{sec:vt}
+% ============================================================
+
+\subsection{Supply Voltage Sampling}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{L{4cm} L{9.5cm}}
+  \toprule
+  \textbf{Parameter} & \textbf{Specification} \\
+  \midrule
+  ADC Pin             & GPIO7 / ADC1\_CH6 (ESP32-S3; optional hardware divider required: 24~V $\to$ 3.3~V) \\
+  Sampling frequency  & 1~Hz (continuous background sampling) \\
+  Averaging           & Exponential moving average over 5 samples: \\
+                      & $V_{\text{avg}} = 0.8 \times V_{\text{prev}} + 0.2 \times V_{\text{raw}}$ \\
+  Reporting           & Last averaged value included in every heartbeat \\
+  Out-of-range low    & $V < 21.0$~V $\to$ log \texttt{supply\_low} warning event \\
+  Out-of-range high   & $V > 27.0$~V $\to$ log \texttt{supply\_high} warning event \\
+  Critical low        & $V < 19.0$~V $\to$ increment \texttt{total\_brownouts} (software); log critical \\
+  Reporting field     & \texttt{supply\_voltage\_sample} in heartbeat (null if ADC not wired) \\
+  \bottomrule
+\end{tabular}
+\caption{Supply Voltage Sampling Specification}
+\label{tab:voltage}
+\end{table}
+
+\textbf{Hardware note:} The ESP32-S3 ADC maximum input is 3.3~V. GPIO7 (ADC1\_CH6) is a dedicated
+analog-capable pin on the ESP32-S3 and must not be driven by any digital output during ADC
+sampling. A resistive divider (e.g.\ $R_1 = 68\,\text{k}\Omega$, $R_2 = 10\,\text{k}\Omega$)
+scales 24~V to $\sim$3.05~V with tolerance for spikes up to $\sim$27~V. The PCB
+must include an over-voltage clamp (TVS or Zener at 3.3~V) on the ADC pin.
+Use \texttt{esp\_adc\_cal} with the ESP32-S3 eFuse-based calibration scheme for improved accuracy.
+
+\subsection{Internal Temperature Sampling}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{L{4cm} L{9.5cm}}
+  \toprule
+  \textbf{Parameter} & \textbf{Specification} \\
+  \midrule
+  Sensor              & ESP32-S3 internal temperature sensor (\texttt{temperature\_sensor\_driver}; accuracy $\pm$5\textdegree{}C, range $-40^\circ$C to $+125^\circ$C) \\
+  Sampling frequency  & 0.1~Hz (every 10~s) \\
+  Averaging           & Simple 3-sample rolling average \\
+  Reporting           & Last averaged value included in every heartbeat \\
+  Out-of-range high   & $T > 80^\circ$C $\to$ log \texttt{thermal\_warning} event; increase heartbeat rate to 10~s \\
+  Critical high       & $T > 100^\circ$C $\to$ log critical; trigger controlled reboot \\
+  Reporting field     & \texttt{internal\_temperature} in heartbeat (null if sensor unavailable) \\
+  \bottomrule
+\end{tabular}
+\caption{Internal Temperature Sampling Specification}
+\label{tab:temperature}
+\end{table}
+
+% ============================================================
+\section{Remote Diagnostic Capability}
+\label{sec:remote}
+% ============================================================
+
+All remote diagnostic functions are triggered via MQTT and require no
+physical access to the device.
+
+\subsection{Request Health Snapshot}
+
+Publish to \texttt{device/<id>/diag/req}:
+\begin{lstlisting}[style=jsonstyle, caption={Diagnostic Request — Health Snapshot}]
+{ "type": "health_snapshot" }
+\end{lstlisting}
+
+Device responds on \texttt{device/<id>/diag/resp} with the full heartbeat
+payload plus coredump availability flag and current NVS integrity status.
+
+\subsection{Retrieve Logs Remotely}
+
+\begin{lstlisting}[style=jsonstyle, caption={Diagnostic Request — Log Export}]
+{ "type": "log_export", "count": 50 }
+\end{lstlisting}
+
+Device publishes up to \texttt{count} most recent log entries on
+\texttt{device/<id>/log}, one JSON object per message.
+
+Each log entry format:
+\begin{lstlisting}[style=jsonstyle, caption={Log Entry Schema}]
+{
+  "ts":       1708000000,
+  "level":    "ERROR",
+  "module":   "state_machine",
+  "msg":      "EXECUTING on boot: partial ack",
+  "cmd_id":   "550e8400-...",
+  "pulses_done": 2
+}
+\end{lstlisting}
+
+\subsection{Secure Soft Reboot Command}
+
+\begin{lstlisting}[style=jsonstyle, caption={Control Command — Soft Reboot}]
+{ "cmd": "reboot", "token": "<shared_secret_hash>" }
+\end{lstlisting}
+
+Published to \texttt{device/<id>/ctrl}. The token is a HMAC-SHA256 of
+\texttt{device\_id + timestamp} using a shared secret stored in NVS. Device
+validates the token and timestamp (within 60~s window) before executing
+\texttt{esp\_restart()}. A reboot event is logged and counted.
+
+\textbf{Security note:} In V1 the shared secret is stored in the
+\texttt{"cfg"} NVS namespace, set via installer UI. Production deployment
+must use TLS client certificates at the MQTT broker layer as the primary
+security mechanism.
+
+% ============================================================
+\section{Installer Wizard}
+\label{sec:installer}
+% ============================================================
+
+\subsection{AP Mode Entry}
+
+AP mode is entered when:
+\begin{itemize}[leftmargin=*,nosep]
+  \item GPIO0 (BOOT button) is held for $\geq$3~s at power-on.
+  \item NVS flag \texttt{installer\_mode = true} is set.
+\end{itemize}
+
+SSID: \texttt{PulseCtrl-XXXX} (last 4 digits of MAC)\\
+Password: \texttt{installer123}\\
+IP: \texttt{192.168.4.1} (ESP32-S3 softAP default)
+
+\subsection{REST API Reference}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{L{1.5cm} L{3.5cm} L{8.5cm}}
+  \toprule
+  \textbf{Method} & \textbf{Path} & \textbf{Description} \\
+  \midrule
+  GET  & \texttt{/api/config/device}  & Read current device config \\
+  POST & \texttt{/api/config/device}  & Write device config (device\_id, Wi-Fi, MQTT) \\
+  GET  & \texttt{/api/config/pulse}   & Read pulse config \\
+  POST & \texttt{/api/config/pulse}   & Write pulse config \\
+  POST & \texttt{/api/test/pulse}     & Fire N test pulses (max 5) \\
+  GET  & \texttt{/api/profiles}       & List profiles A/B/C \\
+  POST & \texttt{/api/profiles/<n>}   & Save profile (0, 1, 2) \\
+  POST & \texttt{/api/ota/start}      & Trigger OTA update with URL in body \\
+  GET  & \texttt{/api/status}         & Live device status (state, heap, uptime) \\
+  POST & \texttt{/api/reboot}         & Controlled reboot \\
+  \bottomrule
+\end{tabular}
+\caption{Installer Wizard REST API}
+\label{tab:api}
+\end{table}
+
+% ============================================================
+\section{Pulse Configuration Parameters}
+\label{sec:pulseconfig}
+% ============================================================
+
+\begin{table}[H]
+\centering
+\begin{tabular}{L{4cm} C{2.5cm} C{2.5cm} L{4.5cm}}
+  \toprule
+  \textbf{Parameter} & \textbf{Range} & \textbf{Default} & \textbf{Description} \\
+  \midrule
+  \texttt{output\_type}        & 0–3         & 0     & See Table~\ref{tab:outputs} \\
+  \texttt{pulse\_width\_ms}    & 30–300 ms   & 100   & HIGH duration per pulse \\
+  \texttt{pulse\_gap\_ms}      & 50–300 ms   & 100   & LOW duration between pulses \\
+  \texttt{max\_pulses\_per\_sec} & 1–20     & 5     & Rate limiter ceiling \\
+  \texttt{pulses\_per\_chf}    & 1–100       & 1     & Mapping A: pulses per CHF \\
+  \texttt{cents\_per\_pulse}   & 0–10000     & 0     & Mapping B (0 = use Mapping~A) \\
+  \bottomrule
+\end{tabular}
+\caption{Pulse Configuration Parameters}
+\label{tab:pulsecfg}
+\end{table}
+
+% ============================================================
+\section{Compile-Time Defaults Reference}
+\label{sec:defaults}
+% ============================================================
+
+All runtime values are stored in NVS and loaded at boot. Compile-time values
+in \texttt{app\_config.h} serve as factory defaults for first-boot and
+NVS-corruption recovery:
+
+\begin{table}[H]
+\centering
+\begin{tabular}{L{6cm} L{3.5cm} L{4cm}}
+  \toprule
+  \textbf{Constant} & \textbf{Value} & \textbf{Description} \\
+  \midrule
+  \texttt{FW\_VERSION}                 & \texttt{"1.0.0"} & Semantic version \\
+  \texttt{AP\_SSID\_PREFIX}            & \texttt{"PulseCtrl-"} & + last 4 MAC \\
+  \texttt{AP\_PASSWORD}                & \texttt{"installer123"} & Setup AP password \\
+  \texttt{WIFI\_RECONNECT\_DELAY\_MS}  & 2000 & Initial backoff \\
+  \texttt{WIFI\_RECONNECT\_MAX\_DELAY\_MS} & 60000 & Max backoff \\
+  \texttt{MQTT\_KEEPALIVE\_SEC}        & 60 & Broker keepalive \\
+  \texttt{MQTT\_RECONNECT\_DELAY\_MS}  & 5000 & MQTT reconnect \\
+  \texttt{PULSE\_WIDTH\_DEFAULT\_MS}   & 100 & Default pulse HIGH \\
+  \texttt{PULSE\_GAP\_DEFAULT\_MS}     & 100 & Default pulse LOW \\
+  \texttt{PULSE\_MAX\_PER\_CMD}        & 200 & Safety cap \\
+  \texttt{HEARTBEAT\_INTERVAL\_SEC\_DEF} & 30 & Default interval \\
+  \texttt{LOG\_RING\_SIZE}             & 128 & Ring entries \\
+  \texttt{OTA\_RECV\_TIMEOUT\_MS}      & 20000 & HTTPS timeout \\
+  \texttt{NTP\_SERVER}                 & \texttt{"pool.ntp.org"} & Time sync \\
+  \bottomrule
+\end{tabular}
+\caption{Compile-Time Defaults (\texttt{app\_config.h})}
+\label{tab:defaults}
+\end{table}
+
+% ============================================================
+\section{Boot Sequence}
+\label{sec:boot}
+% ============================================================
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  boot/.style={rectangle, rounded corners=4pt, draw=espblue, thick,
+               fill=espblue!10, minimum width=7cm, minimum height=0.85cm,
+               align=center, font=\small},
+  decision/.style={diamond, draw=stateorange, thick, fill=stateorange!15,
+                   minimum width=1.8cm, minimum height=0.85cm,
+                   align=center, font=\small, aspect=3.2},
+  alert/.style={rectangle, rounded corners=4pt, draw=statered, thick,
+                fill=statered!15, minimum width=5.5cm, minimum height=0.85cm,
+                align=center, font=\small},
+  arrow/.style={-Stealth, thick},
+  node distance=0.55cm
+]
+
+%% ── Main flow (centre column) ────────────────────────────────────────────
+\node[boot]     (b0)  {Reset / Power-On};
+\node[boot, below=of b0] (b1)  {Bootloader: check OTA slot (\texttt{PENDING\_VERIFY}?)};
+\node[decision, below=of b1] (d1) {Rollback?};
+\node[boot, below=of d1] (b2)  {\texttt{nvs\_flash\_init()}};
+\node[decision, below=of b2] (d2) {NVS OK?};
+\node[boot, below=of d2] (b3)  {Load \texttt{device\_config} + \texttt{pulse\_config} from NVS};
+\node[boot, below=of b3] (b4)  {Detect reset reason $\Rightarrow$ increment health counters};
+\node[boot, below=of b4] (b5)  {\texttt{sm\_init()} $\Rightarrow$ resolve persisted NVS state\\
+                                  (see Boot Recovery Matrix)};
+\node[boot, below=of b5] (b6)  {Subscribe Task WDT};
+\node[boot, below=of b6] (b7)  {\texttt{wifi\_manager\_start()}};
+\node[boot, below=of b7] (b8)  {\texttt{mqtt\_handler\_start()} — wait for MQTT connected};
+\node[decision, below=of b8] (d4) {\texttt{pending\_reack}?};
+\node[boot, below=of d4] (b9)  {\texttt{heartbeat\_start()}};
+\node[boot, below=of b9] (b10) {Enter command loop (FreeRTOS task notify wait)};
+
+\draw[arrow] (b0)--(b1)--(d1);
+\draw[arrow] (d1) -- node[right, font=\scriptsize]{No} (b2);
+\draw[arrow] (b2)--(d2);
+\draw[arrow] (d2) -- node[right, font=\scriptsize]{Yes} (b3);
+\draw[arrow] (b3)--(b4)--(b5)--(b6)--(b7)--(b8)--(d4);
+\draw[arrow] (d4) -- node[right, font=\scriptsize]{No} (b9);
+\draw[arrow] (b9)--(b10);
+
+%% ── Right side: rollback branch ──────────────────────────────────────────
+\node[alert, right=2.2cm of d1] (rb)
+  {Bootloader rolls back to\\ previous OTA slot\\ $\Rightarrow$ resume normal operation};
+\draw[arrow] (d1.east) -- node[above, font=\scriptsize]{Yes} (rb.west);
+
+%% ── Right side: NVS error branch ─────────────────────────────────────────
+\node[alert, right=2.2cm of d2] (nvserr)
+  {Erase NVS + re-init defaults\\ Boot into installer AP mode\\ Publish diagnostic alert};
+\draw[arrow] (d2.east) -- node[above, font=\scriptsize]{No} (nvserr.west);
+
+%% ── Right side: pending reack branch ─────────────────────────────────────
+\node[boot, right=2.2cm of d4, fill=stategreen!15,
+      draw=espgreen!70!black, minimum width=5.5cm] (reack)
+  {Publish pending fail ACK\\ (\texttt{success=false}, partial count)};
+\draw[arrow] (d4.east) -- node[above, font=\scriptsize]{Yes} (reack.west);
+\draw[arrow] (reack.south) -- ++(0,-0.3) -| (b9.east);
+
+\end{tikzpicture}
+\caption{Complete Boot Sequence Flowchart}
+\label{fig:bootseq}
+\end{figure}
+
+% ============================================================
+\section{Acceptance Test Procedures}
+\label{sec:acceptance}
+% ============================================================
+
+\begin{table}[H]
+\centering
+\begin{tabular}{C{1cm} L{3.5cm} L{9.5cm}}
+  \toprule
+  \textbf{ID} & \textbf{Test Name} & \textbf{Procedure \& Pass Criteria} \\
+  \midrule
+
+  T1 & Pulse Endurance (10,000) &
+    Publish 2,000 commands $\times$ 5 pulses via MQTT. Verify 10,000 ACKs
+    received, all \texttt{success=true}. No heap growth. Heartbeat continues
+    throughout. \\
+  \addlinespace
+
+  T2 & Wi-Fi / MQTT Drop &
+    Disconnect router during idle. Publish command to broker. Reconnect.
+    \textbf{Pass:} exactly 1 ACK received; no duplicate execution. \\
+  \addlinespace
+
+  T3 & Power-Loss Mid-Command &
+    Send 50-pulse command. Cut power $\sim$3~s in. Restore.
+    \textbf{Pass:} ACK with \texttt{success=false}, \texttt{pulses\_done} $>0$.
+    Re-publish same \texttt{cmd\_id}: cached ACK returned, no re-execution. \\
+  \addlinespace
+
+  T4 & NVS Corruption Recovery &
+    Deliberately corrupt NVS partition. Reboot.
+    \textbf{Pass:} device boots into AP mode; warning logged; counters reset
+    to 0 (expected); MQTT diagnostic alert published. \\
+  \addlinespace
+
+  T5 & OTA Good Image &
+    Serve valid v1.1.0 image via HTTPS. Trigger OTA.
+    \textbf{Pass:} device reboots; heartbeat shows \texttt{fw\_version: "1.1.0"};
+    all subsystems operational. \\
+  \addlinespace
+
+  T6 & OTA Rollback &
+    Serve deliberately broken image. Trigger OTA.
+    \textbf{Pass:} device reboots; WDT fires within window; bootloader
+    rolls back to previous slot; heartbeat resumes with original version. \\
+  \addlinespace
+
+  T7 & Heartbeat / LWT &
+    Monitor broker. Cut power.
+    \textbf{Pass:} LWT fires (\texttt{online: false}). Restore power: heartbeat
+    resumes; \texttt{total\_reboots} incremented; \texttt{last\_cmd\_id} correct. \\
+  \addlinespace
+
+  T8 & Installer Wizard &
+    Change Wi-Fi credentials via wizard. Verify reconnect. Change output mode,
+    fire test pulse, verify timing with oscilloscope. Save/load Profile A.
+    \textbf{Pass:} All values persist across reboot. \\
+  \addlinespace
+
+  T9 & Remote Diagnostic &
+    Publish \texttt{diag/req health\_snapshot}. Publish \texttt{log\_export 20}.
+    Publish secure reboot command.
+    \textbf{Pass:} Correct responses on \texttt{diag/resp}/\texttt{log} topics;
+    device reboots on valid reboot command; rejects invalid token. \\
+  \addlinespace
+
+  T10 & Brownout Simulation &
+    Reduce supply voltage to $<$21~V for 1~s during idle.
+    \textbf{Pass:} \texttt{supply\_low} log event; \texttt{total\_brownouts}
+    incremented; heartbeat voltage reading below threshold; no command
+    execution corruption. \\
+  \bottomrule
+\end{tabular}
+\caption{Acceptance Test Suite}
+\label{tab:acceptance}
+\end{table}
+
+% ============================================================
+\section{Build \& Flash Reference}
+\label{sec:build}
+% ============================================================
+
+\subsection{Prerequisites}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{L{3cm} L{2cm} L{8cm}}
+  \toprule
+  \textbf{Tool} & \textbf{Version} & \textbf{Source} \\
+  \midrule
+  ESP-IDF      & $\geq$5.1    & \url{https://docs.espressif.com/projects/esp-idf} \\
+  Python       & $\geq$3.8    & Bundled with ESP-IDF installer \\
+  CMake        & $\geq$3.16   & Bundled with ESP-IDF installer \\
+  esptool.py   & $\geq$4.6    & Bundled with ESP-IDF \\
+  esp-littlefs & 1.14.8+      & \texttt{idf.py add-dependency "joltwallet/littlefs\^{}1.14.8"} \\
+  \bottomrule
+\end{tabular}
+\caption{Build Prerequisites}
+\label{tab:prereqs}
+\end{table}
+
+\subsection{Build Commands}
+
+\begin{lstlisting}[style=shellstyle, caption={ESP-IDF Build and Flash Commands}]
+# Set target (ESP32-S3)
+idf.py set-target esp32s3
+
+# Build
+idf.py build
+
+# Flash + monitor (Windows)
+idf.py -p COM3 flash monitor
+
+# Flash + monitor (Linux/macOS)
+idf.py -p /dev/ttyUSB0 flash monitor
+
+# Full erase and re-flash (clean slate)
+idf.py -p PORT erase-flash flash
+
+# OTA via development
+idf.py -p PORT app-flash
+\end{lstlisting}
+
+\subsection{Key sdkconfig Flags}
+
+\begin{lstlisting}[style=shellstyle, caption={Required sdkconfig.defaults Settings}]
+CONFIG_IDF_TARGET="esp32s3"
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+CONFIG_FREERTOS_HZ=1000
+CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK=y
+CONFIG_ESP_TASK_WDT_TIMEOUT_S=10
+CONFIG_ESP_INT_WDT=y
+CONFIG_ESP_INT_WDT_TIMEOUT_MS=300
+CONFIG_ESP_BROWNOUT_DET=y
+CONFIG_ESP_BROWNOUT_DET_LVL=7
+CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH=y
+CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF=y
+CONFIG_ESP_COREDUMP_CHECKSUM_CRC32=y
+CONFIG_ESP_COREDUMP_MAX_TASKS_NUM=64
+CONFIG_LOG_MAXIMUM_LEVEL_DEBUG=y
+# Optional (production):
+# CONFIG_BOOTLOADER_APP_ANTI_ROLLBACK=y
+# CONFIG_BOOTLOADER_APP_SEC_VER=1
+\end{lstlisting}
+
+% ============================================================
+\section{Industrial Deployment Checklist}
+\label{sec:checklist}
+% ============================================================
+
+Before field deployment of each unit, the following checklist must be
+completed and signed off:
+
+\begin{enumerate}[leftmargin=*]
+  \item[$\square$] Firmware version confirmed via heartbeat after first boot.
+  \item[$\square$] Device ID, location name, and box number set via installer wizard.
+  \item[$\square$] Wi-Fi credentials and MQTT broker URI configured and tested.
+  \item[$\square$] Output type selected and verified with oscilloscope (T4 pulse test).
+  \item[$\square$] Pulse width / gap calibrated to car wash valve specification.
+  \item[$\square$] CHF-to-pulse mapping verified with known amount (manual test).
+  \item[$\square$] OTA server URL accessible; test OTA upgrade performed.
+  \item[$\square$] Heartbeat visible on monitoring dashboard.
+  \item[$\square$] Brownout and WDT counter baseline confirmed (should be 0).
+  \item[$\square$] TLS certificate installed for HTTPS OTA endpoint.
+  \item[$\square$] Remote reboot test performed; token validated.
+  \item[$\square$] Coredump partition erased before deployment.
+  \item[$\square$] \texttt{installer\_mode} NVS flag cleared (AP button still works).
+\end{enumerate}
+
+% ============================================================
+\section{Long-Term Stability Recommendations}
+\label{sec:stability}
+% ============================================================
+
+This section records architectural decisions and recommendations made
+specifically to maximise the operational lifetime of controller units
+in harsh industrial environments. These recommendations are addressed
+before Milestone~2 implementation begins.
+
+\subsection{Memory Strategy}
+
+\begin{longtable}{L{4cm} L{9.5cm}}
+  \toprule
+  \textbf{Area} & \textbf{Recommendation} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Area} & \textbf{Recommendation} \\
+  \midrule
+  \endhead
+
+  Static allocation & All large fixed-size buffers (log ring buffer, OTA write
+    scratch, MQTT tx/rx) must use static or pool allocation. Avoid repeated
+    \texttt{malloc}/\texttt{free} cycles in steady-state task loops; these
+    cause heap fragmentation over weeks of runtime. \\
+  \addlinespace
+
+  Heap monitoring    & Report \texttt{free\_heap} and \texttt{min\_free\_heap}
+    (ESP-IDF \texttt{esp\_get\_minimum\_free\_heap\_size()}) in every
+    heartbeat. Alert when \texttt{free\_heap} $<$ 60~KB. \\
+  \addlinespace
+
+  PSRAM (optional)   & The ESP32-S3 supports up to 8~MB external PSRAM
+    (Octal/QPI). If future firmware growth requires it (e.g.\ larger
+    TLS buffers), PSRAM can be enabled without hardware redesign—provided
+    the PCB routes PSRAM lines. Reserve this capability at PCB routing stage. \\
+  \addlinespace
+
+  Stack sizing       & Use \texttt{uxTaskGetStackHighWaterMark()} in debug
+    builds to validate that no task has $<$ 512~B remaining. All stack sizes
+    in Table~\ref{tab:freertos} include a 50\% safety margin. \\
+  \bottomrule
+  \caption{Memory Strategy Recommendations}
+  \label{tab:mem_stability}
+\end{longtable}
+
+\subsection{Watchdog Strategy}
+
+\begin{longtable}{L{4cm} L{9.5cm}}
+  \toprule
+  \textbf{Mechanism} & \textbf{Configuration \& Rationale} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Mechanism} & \textbf{Configuration \& Rationale} \\
+  \midrule
+  \endhead
+
+  Task WDT (TWDT)    & \texttt{CONFIG\_ESP\_TASK\_WDT\_TIMEOUT\_S = 10}. All
+    application tasks (\texttt{app\_main}, \texttt{heartbeat}) subscribe.
+    Any task stall longer than 10~s triggers a controlled reset. \\
+  \addlinespace
+
+  Interrupt WDT (IWDT) & \texttt{CONFIG\_ESP\_INT\_WDT=y}, timeout 300~ms.
+    Guards against ISR or critical-section lock-up. Essential when driving
+    inductive loads that may cause spurious interrupts. \\
+  \addlinespace
+
+  Dual-core awareness & The ESP32-S3 is dual-core (PRO + APP). FreeRTOS
+    task affinity should be explicitly set where determinism matters (e.g.\
+    pin ISR callbacks to core 1; MQTT + Wi-Fi already default to core 0).
+    Both cores are watched by the TWDT independently. \\
+  \addlinespace
+
+  Pulse engine timeout & \texttt{app\_main} maintains a software deadline
+    per command: $(\text{pulses} \times (\text{width} + \text{gap}) +
+    2000)\,\text{ms}$. If exceeded, the command is retired as
+    \texttt{execution\_timeout} without waiting for an ISR callback that
+    may never arrive (e.g.\ after a GPIO driver fault). \\
+  \bottomrule
+  \caption{Watchdog Strategy Recommendations}
+  \label{tab:wdt_stability}
+\end{longtable}
+
+\subsection{Brownout \& Power Resilience}
+
+\begin{longtable}{L{4cm} L{9.5cm}}
+  \toprule
+  \textbf{Measure} & \textbf{Specification} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Measure} & \textbf{Specification} \\
+  \midrule
+  \endhead
+
+  Brownout threshold & Set \texttt{CONFIG\_ESP\_BROWNOUT\_DET\_LVL=7} (highest
+    sensitivity, $\sim$2.80~V). This triggers a controlled reset before the
+    ESP32-S3 reaches undefined operating voltage, giving the brownout ISR
+    the best chance of completing an NVS flush. \\
+  \addlinespace
+
+  Supply filtering   & PCB must include a bulk capacitor ($\geq$ 470~$\mu$F /
+    35~V) on the 3.3~V rail close to the ESP32-S3. Inductive load switching
+    on the same 24~V rail causes 100~$\mu$s--1~ms voltage dips; the capacitor
+    absorbs these before the LDO output drops below the brownout level. \\
+  \addlinespace
+
+  NVS atomic writes  & The state machine writes NVS \emph{before} any GPIO
+    assertion (see Section~\ref{sec:statemachine}). Combined with ESP-IDF's
+    two-phase NVS commit, any power loss at any GPIO drive instant leaves
+    NVS in a deterministic safe state. \\
+  \addlinespace
+
+  Soft reboot path   & The \texttt{ctrl/reboot} MQTT command performs an
+    NVS health-counter flush before calling \texttt{esp\_restart()}.
+    Scheduled OTA reboots do the same. \\
+  \bottomrule
+  \caption{Brownout and Power Resilience Recommendations}
+  \label{tab:brownout_stability}
+\end{longtable}
+
+\subsection{Flash \& NVS Wear}
+
+\begin{longtable}{L{4cm} L{9.5cm}}
+  \toprule
+  \textbf{Area} & \textbf{Recommendation} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Area} & \textbf{Recommendation} \\
+  \midrule
+  \endhead
+
+  NVS endurance      & With 8 NVS pages (32~KB) and the batched-flush strategy,
+    estimated NVS endurance exceeds 38~years at 1,000~commands/day
+    (Table~\ref{tab:nvswrites}). No change required. \\
+  \addlinespace
+
+  LittleFS wear      & LittleFS performs block-level wear levelling
+    automatically. The 7.3~MB partition with typical event rate
+    ($\sim$5 events/command, 1,000~commands/day) provides $\sim$7,000~days
+    ($>$19~years) of write headroom before any sector nears its erase limit. \\
+  \addlinespace
+
+  OTA write cycles   & Each OTA update erases and re-writes one 3~MB slot
+    ($\sim$768 sectors). At 100,000 erase cycles/sector, the OTA slots
+    support $>$130 full OTA updates before wear-out. For industrial firmware,
+    this is effectively unlimited. \\
+  \addlinespace
+
+  Flash chip selection & Specify a flash chip rated for industrial temperature
+    range ($-40^\circ$C to $+85^\circ$C) and with $\geq$100,000 erase cycles.
+    Winbond W25Q128JV-IQ or equivalent. Avoid commercial-grade chips. \\
+  \bottomrule
+  \caption{Flash and NVS Wear Recommendations}
+  \label{tab:flash_stability}
+\end{longtable}
+
+\subsection{Thermal Management}
+
+\begin{itemize}[leftmargin=*]
+  \item The ESP32-S3 internal temperature sensor (\\texttt{temperature\_sensor\_driver}
+    API) is read every 10~s and reported in the heartbeat.
+  \item A thermal warning fires at $>80^\circ$C (die temperature), increasing
+    the heartbeat rate to 10~s to provide finer remote visibility.
+  \item A critical threshold at $>100^\circ$C triggers a controlled reboot
+    to prevent sustained operation in the thermal damage zone.
+  \item \textbf{PCB recommendation:} Place the ESP32-S3 module away from heat
+    sources (relays, coils). Ensure at least 20~mm clearance from any
+    switching component. A thermal pad between the module and enclosure
+    wall improves passive heat sinking.
+\end{itemize}
+
+\subsection{Long-Term Communication Stability}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Wi-Fi channel planning:} In car wash environments, 2.4~GHz
+    interference from motor controllers is common. Prefer 5~GHz Wi-Fi if
+    the chosen ESP32-S3 module supports it (e.g.\ ESP32-S3-WROOM-2).
+    Otherwise, fix the AP to channel 1, 6, or 11.
+  \item \textbf{MQTT keep-alive:} 60~s keep-alive with broker-side persistence
+    ensures the broker retains QoS~1 messages across multi-minute Wi-Fi
+    outages (typical during car wash high-current starts).
+  \item \textbf{TLS session resumption:} Enable TLS session tickets in the
+    MQTT broker to reduce reconnect handshake time from $\sim$2~s to
+    $\sim$200~ms, reducing command delivery latency after drops.
+  \item \textbf{Remote reboot:} The HMAC-authenticated remote reboot command
+    (Section~\ref{sec:remote}) allows fleet-wide firmware recovery without
+    physical site visits, which is critical for the Switzerland deployment.
+\end{itemize}
+
+\subsection{Wi-Fi Driver Hard-Reset Policy}
+
+\begin{mdframed}[style=notebox]
+  \textbf{Architecture Decision.}
+  ESP-IDF's \texttt{esp\_wifi\_disconnect()} + reconnect cycle does not
+  fully reset internal driver state. After prolonged interference or
+  association table corruption, the driver can enter a state where STA
+  connection always fails despite valid credentials. Exponential backoff
+  alone will not recover this condition, causing the device to be
+  permanently offline until physically rebooted.
+\end{mdframed}
+
+The \texttt{wifi\_manager} must implement a two-tier recovery strategy:
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Tier 1 — Reconnect with backoff} (attempts 1–\texttt{WIFI\_RECONNECT\_FAST\_MAX},
+    default~10): call \texttt{esp\_wifi\_connect()} with exponential delay
+    2~s $\to$ … $\to$ 60~s. This handles ordinary router reboots and
+    short interference bursts.
+  \item \textbf{Tier 2 — Hard driver restart} (after Tier~1 exhausted):
+    call \texttt{esp\_wifi\_stop()} $\to$ \texttt{esp\_wifi\_deinit()} $\to$
+    \texttt{esp\_wifi\_init()} $\to$ \texttt{esp\_wifi\_start()} $\to$
+    \texttt{esp\_wifi\_connect()}. Re-registers all event handlers.
+    Reset the attempt counter. Increment a new health counter
+    \texttt{total\_wifi\_hard\_resets} (persisted in \texttt{"hlth"} namespace).
+  \item If Tier~2 also fails \texttt{WIFI\_HARD\_RESET\_MAX}~times
+    (default~3) in a 30-minute window, trigger a full system reboot via
+    \texttt{esp\_restart()}. This is the last-resort recovery, covering the
+    rare case of a corrupted RF calibration or driver heap exhaustion.
+\end{enumerate}
+
+\textbf{Compile-time constants to add to \texttt{app\_config.h}:}
+\begin{lstlisting}[style=cstyle]
+#define WIFI_RECONNECT_FAST_MAX      10   /* attempts before hard reset  */
+#define WIFI_HARD_RESET_MAX           3   /* hard resets before reboot   */
+#define WIFI_HARD_RESET_WINDOW_MS 1800000 /* 30-minute window            */
+\end{lstlisting}
+
+\subsection{FreeRTOS Resilience}
+
+\begin{longtable}{L{4.5cm} L{9cm}}
+  \toprule
+  \textbf{Measure} & \textbf{Specification} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Measure} & \textbf{Specification} \\
+  \midrule
+  \endhead
+
+  Stack overflow detection &
+    Enable \texttt{CONFIG\_FREERTOS\_WATCHPOINT\_END\_OF\_STACK=y} (uses
+    a hardware debug watchpoint on the last 32~bytes of each task stack).
+    This catches overflow at the instruction that causes it rather than
+    later when a corrupted variable is read—critical for diagnosing
+    rare production crashes. Enable in all builds including production. \\
+  \addlinespace
+
+  Mutex acquisition timeout &
+    \textbf{Never use \texttt{portMAX\_DELAY} when taking the state machine
+    mutex.} Use a bounded timeout:
+    \texttt{xSemaphoreTake(sm\_mutex, pdMS\_TO\_TICKS(5000))}. If the
+    timeout fires, log \texttt{sm\_mutex\_timeout}, increment a counter,
+    and retire the current command with \texttt{success=false}. An
+    infinite \texttt{portMAX\_DELAY} call will cause the Task WDT to fire
+    instead, which is a harsher reset path and loses NVS flush. \\
+  \addlinespace
+
+  Idle task hook &
+    Implement \texttt{vApplicationIdleHook()} to call
+    \texttt{uxTaskGetStackHighWaterMark(NULL)} on each registered task
+    every 60~s during idle. Publish minimum watermark values in the
+    heartbeat field \texttt{min\_stack\_remaining} (new optional
+    diagnostic field). Alert on any task $<$ 512~B remaining. \\
+  \addlinespace
+
+  Heap integrity check &
+    In debug builds only, call \texttt{heap\_caps\_check\_integrity\_all(true)}
+    from the idle hook. This detects heap corruption from buffer
+    overflows before it manifests as a panic. Never enable in production
+    (performance cost). \\
+  \bottomrule
+  \caption{FreeRTOS Resilience Recommendations}
+  \label{tab:rtos_stability}
+\end{longtable}
+
+\subsection{Panic Handler \& Coredump Strategy}
+
+\begin{mdframed}[style=infobox]
+  \textbf{Architecture Decision.}
+  The 768~KB \texttt{coredump} partition is reserved in the partition table.
+  The coredump component must be explicitly enabled in sdkconfig; it is
+  disabled by default. Without this, any panic in production produces only
+  a register dump on the serial port—which is unreadable in a deployed unit.
+\end{mdframed}
+
+\textbf{Required sdkconfig additions:}
+\begin{lstlisting}[style=shellstyle]
+CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH=y
+CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF=y
+CONFIG_ESP_COREDUMP_CHECKSUM_CRC32=y
+CONFIG_ESP_COREDUMP_MAX_TASKS_NUM=64
+\end{lstlisting}
+
+\textbf{Operational procedure:}
+\begin{enumerate}[leftmargin=*,nosep]
+  \item On any unexpected reboot in the field, the remote diagnostic
+    \texttt{diag/req health\_snapshot} response includes a
+    \texttt{coredump\_available: true/false} flag.
+  \item If a coredump is present, retrieve it via a new diagnostic command
+    \texttt{diag/req coredump\_export} (planned for Milestone~2).
+  \item Analyse with \texttt{idf.py coredump-info -c coredump.elf}.
+  \item The coredump partition is erased on a clean intentional reboot
+    (reboot command or OTA) to avoid serving stale data.
+\end{enumerate}
+
+\begin{mdframed}[style=warningbox]
+  \textbf{Security note.} ELF coredumps contain full stack contents,
+  including any strings that were in RAM at panic time (Wi-Fi password,
+  MQTT credentials). The \texttt{coredump\_export} MQTT command must be
+  gated behind the same HMAC token as the reboot command and must only
+  be transmitted over a TLS-secured MQTT connection.
+\end{mdframed}
+
+\subsection{Output GPIO Safety During Boot}
+
+\begin{mdframed}[style=warningbox]
+  \textbf{Critical Hardware Risk.}
+  On ESP32-S3 reset, all GPIO pins default to input mode with no pull.
+  Between reset assertion and the execution of the GPIO initialisation
+  code in \texttt{app\_main}, the output pins (GPIO~25, 26, 27) float.
+  If the connected hardware (PhotoMOS driver, relay coil, OC transistor)
+  interprets a floating input as HIGH, a spurious output activation can
+  occur at every power-on or watchdog reset — before any command is ever
+  received. In a car wash context this would dispense product without
+  payment.
+\end{mdframed}
+
+\textbf{Required mitigation (two layers):}
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Hardware layer (PCB).} Add a pull-down resistor
+    (10~k$\Omega$) on every output signal line between the ESP32-S3 GPIO
+    and the input of the driver stage (PhotoMOS, relay gate, OC base).
+    This holds the driver input LOW during the float window with zero
+    firmware involvement. This must be confirmed in the PCB design before
+    fabrication.
+
+  \item \textbf{Firmware layer.} The very first call in \texttt{app\_main()}—
+    before \texttt{nvs\_flash\_init()}, before any other initialisation—
+    must be a HAL function \texttt{hal\_outputs\_safe\_init()} that:
+    \begin{enumerate}[label=\alph*.,nosep]
+      \item Sets GPIO~25, 26, 27 to output mode.
+      \item Drives all three LOW (inactive logic level for all output types).
+      \item Disables the output enable register until a command is accepted.
+    \end{enumerate}
+    This minimises the float window to the instruction cycles between
+    the reset vector and the first line of \texttt{app\_main}.
+\end{enumerate}
+
+\textbf{Boot sequence update:} \texttt{hal\_outputs\_safe\_init()} is inserted
+as \textbf{Step~0} before the existing Step~1 (\texttt{nvs\_flash\_init()})
+in the boot sequence (Figure~\ref{fig:bootseq}).
+
+\subsection{Per-Pulse NVS Write Strategy}
+
+\begin{mdframed}[style=notebox]
+  \textbf{Architecture Decision — requires explicit resolution before coding.}
+  The current design writes \texttt{pulses\_executed} to NVS after
+  \emph{every single pulse}. At the maximum rate (200 pulses/command,
+  1,000 commands/day), this produces up to \textbf{200,000 NVS writes per
+  day}—an order of magnitude above all other NVS activity combined. While
+  the 38-year endurance estimate remains valid, this is the dominant source
+  of NVS traffic and is worth explicitly resolving.
+\end{mdframed}
+
+\textbf{Options and trade-offs:}
+
+\begin{longtable}{L{3cm} L{5.5cm} L{5cm}}
+  \toprule
+  \textbf{Option} & \textbf{Behaviour} & \textbf{Trade-off} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Option} & \textbf{Behaviour} & \textbf{Trade-off} \\
+  \midrule
+  \endhead
+  Write every pulse (current) &
+    Exact pulse count preserved across brownout. &
+    Highest NVS traffic; NVS write latency ($\sim$2~ms) adds jitter to
+    each pulse gap.                              \\
+  \addlinespace
+  Write every $N$ pulses &
+    Brownout may under-report by up to $N{-}1$ pulses. &
+    NVS writes reduced by factor $N$. Brownout ACK still \texttt{success=false}
+    so no duplicate dispensing; only financial rounding error up to
+    $N{-}1$ pulses.                             \\
+  \addlinespace
+  Write only start + end &
+    \texttt{pulses\_executed} unknown on brownout; ACK reports 0. &
+    Minimal NVS wear; partial count lost. Acceptable only if backend
+    treats all partial failures as 0.           \\
+  \bottomrule
+  \caption{Per-Pulse NVS Write Strategy Options}
+  \label{tab:nvspulse}
+\end{longtable}
+
+\begin{mdframed}[style=infobox]
+  \textbf{Recommended decision: write every $N=5$ pulses.}
+  At the default pulse rate ($\leq$5 pulses/s), the \texttt{nvs\_set\_blob}
+  call ($\sim$2~ms) occurs at most once per second—fully within scheduling
+  tolerance. The maximum brownout reporting error is 4 unpersisted pulses.
+  At 100~centimes/pulse this is a maximum of CHF~4.00 under-reporting per
+  brownout event, which is acceptable in the car wash financial model and
+  is disclosed in the partial-failure ACK. Batching also removes per-pulse
+  NVS write latency from the ISR timing path (the ISR no longer calls
+  \texttt{sm\_update\_progress()} synchronously; \texttt{app\_main} batches it).
+  This decision must be confirmed by the product owner before implementation.
+\end{mdframed}
+
+\textbf{Implementation note:} If $N=5$ is accepted, add to \texttt{app\_config.h}:
+\begin{lstlisting}[style=cstyle]
+#define PULSE_PROGRESS_FLUSH_EVERY  5   /* write NVS every N pulses */
+\end{lstlisting}
+
+% ============================================================
+\section{Revision History}
+\label{sec:revisions}
+% ============================================================
+
+\begin{table}[H]
+\centering
+\begin{tabular}{C{1.5cm} C{2.5cm} L{3cm} L{6.5cm}}
+  \toprule
+  \textbf{Rev} & \textbf{Date} & \textbf{Author} & \textbf{Changes} \\
+  \midrule
+  1.0 & 2026-02-22 & Firmware Eng. & Initial release — Milestone 1 pre-implementation freeze. Full architecture including industrial constraints, heartbeat schema freeze, health counters, fault definitions, V\&T sampling, remote diagnostics, OTA rollback strategy. \\
+  \addlinespace
+  1.1 & 2026-02-23 & Firmware Eng. & MCU platform confirmed as ESP32-S3 (ESP-IDF $\geq$5.1). Flash expanded to 16\,MB; partition table rewritten accordingly. ADC pin updated to GPIO7/ADC1\_CH6 (ESP32-S3 mapping). Temperature sensor updated to \texttt{temperature\_sensor\_driver} API. Build target changed to \texttt{esp32s3}. Brownout threshold updated to ESP32-S3 programmable levels. \texttt{output\_fail} explicitly marked as not supported in V1 hardware. Long-Term Stability section added. sdkconfig extended with ESP32-S3 specific flags. \\
+  \addlinespace
+  1.2 & 2026-02-23 & Firmware Eng. & Extended Long-Term Stability section: Wi-Fi driver two-tier hard-reset policy; FreeRTOS stack overflow detection (\texttt{CONFIG\_FREERTOS\_WATCHPOINT\_END\_OF\_STACK}); state machine mutex bounded timeout; coredump-to-flash enabled (\texttt{CONFIG\_ESP\_COREDUMP\_ENABLE\_TO\_FLASH}); output GPIO boot-safety Step~0 added to boot sequence and app\_main; per-pulse NVS write batching decision documented (pending product owner sign-off on $N=5$). All constants propagated to \texttt{app\_config.h} and \texttt{sdkconfig.defaults}. \\
+  \bottomrule
+\end{tabular}
+\caption{Document Revision History}
+\label{tab:revisions}
+\end{table}
+
+% ── End of document ─────────────────────────────────────────
+\end{document}

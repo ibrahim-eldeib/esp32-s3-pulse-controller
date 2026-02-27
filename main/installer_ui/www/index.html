@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pulse Controller – Installer Wizard</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header>
+    <div class="logo">⚡ Pulse Controller</div>
+    <div id="status-badge" class="badge badge-offline">Offline</div>
+  </header>
+
+  <nav>
+    <button class="tab-btn active" data-tab="status">Status</button>
+    <button class="tab-btn" data-tab="device">Device</button>
+    <button class="tab-btn" data-tab="pulse">Pulse</button>
+    <button class="tab-btn" data-tab="profiles">Profiles</button>
+    <button class="tab-btn" data-tab="test">Test</button>
+    <button class="tab-btn" data-tab="logs">Logs</button>
+    <button class="tab-btn" data-tab="ota">OTA</button>
+  </nav>
+
+  <main>
+    <!-- STATUS TAB -->
+    <section id="tab-status" class="tab-panel active">
+      <h2>Device Status</h2>
+      <div class="card">
+        <table class="info-table" id="status-table">
+          <tr><td>Firmware</td><td id="st-fw">—</td></tr>
+          <tr><td>State</td><td id="st-state">—</td></tr>
+          <tr><td>Wi-Fi</td><td id="st-wifi">—</td></tr>
+          <tr><td>IP Address</td><td id="st-ip">—</td></tr>
+          <tr><td>RSSI</td><td id="st-rssi">—</td></tr>
+          <tr><td>Uptime</td><td id="st-uptime">—</td></tr>
+          <tr><td>Free Heap</td><td id="st-heap">—</td></tr>
+          <tr><td>Last CMD ID</td><td id="st-lastcmd">—</td></tr>
+          <tr><td>Log Entries</td><td id="st-logs">—</td></tr>
+          <tr><td>Partition</td><td id="st-part">—</td></tr>
+        </table>
+        <button class="btn btn-secondary" onclick="App.loadStatus()">↻ Refresh</button>
+      </div>
+    </section>
+
+    <!-- DEVICE CONFIG TAB -->
+    <section id="tab-device" class="tab-panel">
+      <h2>Device Configuration</h2>
+      <div class="card">
+        <form id="form-device">
+          <label>Device ID
+            <input type="text" id="d-device_id" maxlength="31" required />
+          </label>
+          <label>Location Name
+            <input type="text" id="d-location_name" maxlength="63" />
+          </label>
+          <label>Box Number
+            <input type="text" id="d-box_number" maxlength="7" />
+          </label>
+          <label>Wi-Fi SSID
+            <input type="text" id="d-wifi_ssid" maxlength="63" />
+          </label>
+          <label>Wi-Fi Password
+            <input type="password" id="d-wifi_password" placeholder="(leave blank to keep)" />
+          </label>
+          <label>MQTT URI
+            <input type="text" id="d-mqtt_uri" placeholder="mqtt://host:1883" maxlength="127" />
+          </label>
+          <label>MQTT Username
+            <input type="text" id="d-mqtt_username" maxlength="63" />
+          </label>
+          <label>MQTT Password
+            <input type="password" id="d-mqtt_password" placeholder="(leave blank to keep)" />
+          </label>
+          <label>Heartbeat Interval (s)
+            <input type="number" id="d-heartbeat_interval" min="10" max="120" />
+          </label>
+          <div class="btn-row">
+            <button type="submit" class="btn btn-primary">Save & Apply</button>
+            <button type="button" class="btn btn-secondary" onclick="App.loadDeviceConfig()">Reset</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- PULSE CONFIG TAB -->
+    <section id="tab-pulse" class="tab-panel">
+      <h2>Pulse Settings</h2>
+      <div class="card">
+        <form id="form-pulse">
+          <label>Output Type
+            <select id="p-output_type">
+              <option value="0">Output #1 – PhotoMOS (NO)</option>
+              <option value="1">Output #2 – Relay (NO)</option>
+              <option value="2">Output #2 – Relay (NC)</option>
+              <option value="3">Output #3 – Open-Collector (sink)</option>
+            </select>
+          </label>
+          <label>Pulse Width (ms) <span class="hint">30–300</span>
+            <input type="range" id="p-pulse_width_ms" min="30" max="300" step="5"
+                   oninput="document.getElementById('p-pw-val').textContent=this.value" />
+            <span id="p-pw-val">100</span> ms
+          </label>
+          <label>Pulse Gap (ms) <span class="hint">50–300</span>
+            <input type="range" id="p-pulse_gap_ms" min="50" max="300" step="5"
+                   oninput="document.getElementById('p-pg-val').textContent=this.value" />
+            <span id="p-pg-val">100</span> ms
+          </label>
+          <label>Max Pulses / sec
+            <input type="number" id="p-max_pulses_per_sec" min="1" max="20" />
+          </label>
+          <label>Pulses per CHF
+            <input type="number" id="p-pulses_per_chf" min="1" max="100" />
+          </label>
+          <label>Cents per Pulse <span class="hint">0 = use pulses-per-CHF</span>
+            <input type="number" id="p-cents_per_pulse" min="0" max="10000" />
+          </label>
+          <div class="btn-row">
+            <button type="submit" class="btn btn-primary">Save & Apply</button>
+            <button type="button" class="btn btn-secondary" onclick="App.loadPulseConfig()">Reset</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- PROFILES TAB -->
+    <section id="tab-profiles" class="tab-panel">
+      <h2>Profile Presets</h2>
+      <div class="card">
+        <p class="hint">Save and load up to 3 pulse configuration presets (A / B / C) for different module brands.</p>
+        <div class="profile-grid">
+          <div class="profile-card" id="profile-0">
+            <h3>Profile A</h3>
+            <div class="profile-details" id="pd-0">—</div>
+            <div class="btn-row">
+              <button class="btn btn-secondary" onclick="App.loadProfile(0)">Load into Pulse Settings</button>
+              <button class="btn btn-primary"   onclick="App.saveProfile(0)">Save Current → A</button>
+            </div>
+          </div>
+          <div class="profile-card" id="profile-1">
+            <h3>Profile B</h3>
+            <div class="profile-details" id="pd-1">—</div>
+            <div class="btn-row">
+              <button class="btn btn-secondary" onclick="App.loadProfile(1)">Load into Pulse Settings</button>
+              <button class="btn btn-primary"   onclick="App.saveProfile(1)">Save Current → B</button>
+            </div>
+          </div>
+          <div class="profile-card" id="profile-2">
+            <h3>Profile C</h3>
+            <div class="profile-details" id="pd-2">—</div>
+            <div class="btn-row">
+              <button class="btn btn-secondary" onclick="App.loadProfile(2)">Load into Pulse Settings</button>
+              <button class="btn btn-primary"   onclick="App.saveProfile(2)">Save Current → C</button>
+            </div>
+          </div>
+        </div>
+        <button class="btn btn-secondary mt" onclick="App.refreshProfiles()">↻ Refresh All Profiles</button>
+      </div>
+    </section>
+
+    <!-- TEST TAB -->
+    <section id="tab-test" class="tab-panel">
+      <h2>Test Tools</h2>
+      <div class="card">
+        <p class="hint">Send test pulses directly to the configured output. Device must not be executing a live command.</p>
+        <div class="test-grid">
+          <button class="btn btn-test" onclick="App.testPulse(1)">1 Pulse</button>
+          <button class="btn btn-test" onclick="App.testPulse(5)">5 Pulses</button>
+          <button class="btn btn-test" onclick="App.testPulse(10)">10 Pulses</button>
+          <button class="btn btn-test btn-warning" onclick="App.testCHF(1)">1 CHF</button>
+          <button class="btn btn-test btn-warning" onclick="App.testCHF(5)">5 CHF</button>
+          <button class="btn btn-test btn-warning" onclick="App.testCHF(10)">10 CHF</button>
+        </div>
+        <div id="test-result" class="test-result"></div>
+      </div>
+    </section>
+
+    <!-- LOGS TAB -->
+    <section id="tab-logs" class="tab-panel">
+      <h2>Event Logs</h2>
+      <div class="card">
+        <div class="btn-row">
+          <button class="btn btn-secondary" onclick="App.loadLogs()">↻ Refresh</button>
+          <button class="btn btn-secondary" onclick="App.exportLogs()">⬇ Export JSON</button>
+          <button class="btn btn-danger"    onclick="App.clearLogs()">🗑 Clear Log</button>
+        </div>
+        <div id="log-count" class="hint mt">0 entries</div>
+        <table class="log-table" id="log-table">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>CMD ID</th>
+              <th>Output</th>
+              <th>Req</th>
+              <th>Done</th>
+              <th>Result</th>
+              <th>Reason</th>
+            </tr>
+          </thead>
+          <tbody id="log-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- OTA TAB -->
+    <section id="tab-ota" class="tab-panel">
+      <h2>OTA Firmware Update</h2>
+      <div class="card">
+        <p class="hint">Enter the HTTPS URL of the new firmware binary (.bin). The device will download, verify and reboot automatically. A rollback will occur if the new firmware does not confirm within 30 seconds.</p>
+        <label>Firmware URL (HTTPS)
+          <input type="url" id="ota-url" placeholder="https://update.example.com/fw/v1.1.0.bin" />
+        </label>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="App.startOTA()">Start OTA Update</button>
+        </div>
+        <div id="ota-result" class="test-result mt"></div>
+        <hr />
+        <label>Reboot Device
+          <p class="hint">Immediately reboot the device.</p>
+          <button class="btn btn-danger" onclick="App.reboot()">Reboot Now</button>
+        </label>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span id="footer-fw">v—</span> | ESP32 Pulse Controller
+  </footer>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

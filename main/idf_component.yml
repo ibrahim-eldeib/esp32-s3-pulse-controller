@@ -1,0 +1,5 @@
+## IDF Component Manager Manifest
+dependencies:
+  idf: ">=5.1.0"
+  joltwallet/littlefs:
+    version: "^1.14.8"

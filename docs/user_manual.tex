@@ -1,0 +1,1314 @@
+% ============================================================
+%  ESP32-S3 Industrial Pulse Controller – User Manual
+%  Firmware v1.0.0
+% ============================================================
+\documentclass[11pt,a4paper]{article}
+
+% ── Packages ────────────────────────────────────────────────
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{parskip}
+\usepackage{tcolorbox}
+\usepackage{amsmath}
+\usepackage{float}
+
+\tcbuselibrary{skins, breakable}
+
+% ── Colours ─────────────────────────────────────────────────
+\definecolor{espblue}{RGB}{0, 102, 179}
+\definecolor{espgreen}{RGB}{0, 153, 76}
+\definecolor{esporange}{RGB}{230, 100, 0}
+\definecolor{espred}{RGB}{200, 30, 30}
+\definecolor{codebg}{RGB}{245, 247, 250}
+\definecolor{codefg}{RGB}{40, 44, 52}
+\definecolor{commentcolor}{RGB}{100, 150, 100}
+\definecolor{keywordcolor}{RGB}{0, 82, 163}
+\definecolor{stringcolor}{RGB}{163, 21, 21}
+
+% ── Hyperref setup ──────────────────────────────────────────
+\hypersetup{
+    colorlinks  = true,
+    linkcolor   = espblue,
+    urlcolor    = espblue,
+    citecolor   = espblue,
+    pdftitle    = {ESP32-S3 Pulse Controller -- User Manual},
+    pdfauthor   = {Ibrahim Muhammed -- https://www.freelancer.com/u/hiiimaazz},
+    pdfsubject  = {Firmware v1.0.0},
+    unicode     = true,
+    pdfencoding = auto,
+}
+
+% ── Header / footer ─────────────────────────────────────────
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textcolor{espblue}{\textbf{ESP32-S3 Pulse Controller}}}
+\fancyhead[R]{\small\textcolor{gray}{User Manual -- FW v1.0.0}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ── Section title formatting ────────────────────────────────
+\titleformat{\section}
+  {\large\bfseries\color{espblue}}
+  {\thesection}
+  {1em}{}[\color{espblue}\rule{\linewidth}{0.8pt}]
+
+\titleformat{\subsection}
+  {\normalsize\bfseries\color{espblue!80!black}}
+  {\thesubsection}
+  {1em}{}
+
+\titleformat{\subsubsection}
+  {\normalsize\bfseries\color{black}}
+  {\thesubsubsection}
+  {1em}{}
+
+% ── Code listing style ──────────────────────────────────────
+\lstdefinestyle{shell}{
+    language        = bash,
+    backgroundcolor = \color{codebg},
+    basicstyle      = \ttfamily\small\color{codefg},
+    keywordstyle    = \color{keywordcolor}\bfseries,
+    stringstyle     = \color{stringcolor},
+    commentstyle    = \color{commentcolor}\itshape,
+    breaklines      = true,
+    frame           = single,
+    framesep        = 3pt,
+    rulecolor       = \color{gray!40},
+    xleftmargin     = 5pt,
+    xrightmargin    = 5pt,
+    showstringspaces= false,
+    numbers         = none,
+    captionpos      = b,
+}
+
+\lstdefinestyle{json}{
+    language        = {},
+    backgroundcolor = \color{codebg},
+    basicstyle      = \ttfamily\small\color{codefg},
+    breaklines      = true,
+    frame           = single,
+    framesep        = 3pt,
+    rulecolor       = \color{gray!40},
+    xleftmargin     = 5pt,
+    xrightmargin    = 5pt,
+    showstringspaces= false,
+    morestring      = [b]",
+    stringstyle     = \color{stringcolor},
+}
+
+\lstdefinestyle{python}{
+    language        = Python,
+    backgroundcolor = \color{codebg},
+    basicstyle      = \ttfamily\small\color{codefg},
+    keywordstyle    = \color{keywordcolor}\bfseries,
+    stringstyle     = \color{stringcolor},
+    commentstyle    = \color{commentcolor}\itshape,
+    breaklines      = true,
+    frame           = single,
+    framesep        = 3pt,
+    rulecolor       = \color{gray!40},
+    xleftmargin     = 5pt,
+    xrightmargin    = 5pt,
+    showstringspaces= false,
+    numbers         = left,
+    numberstyle     = \tiny\color{gray},
+    numbersep       = 8pt,
+}
+
+% ── Callout boxes ───────────────────────────────────────────
+\newtcolorbox{notebox}[1][Note]{
+    colback     = espblue!8,
+    colframe    = espblue,
+    fonttitle   = \bfseries,
+    title       = #1,
+    breakable,
+    left        = 5pt,
+    right       = 5pt,
+}
+
+\newtcolorbox{warningbox}[1][Warning]{
+    colback     = esporange!10,
+    colframe    = esporange,
+    fonttitle   = \bfseries,
+    title       = #1,
+    breakable,
+    left        = 5pt,
+    right       = 5pt,
+}
+
+\newtcolorbox{dangerbox}[1][Danger]{
+    colback     = espred!10,
+    colframe    = espred,
+    fonttitle   = \bfseries,
+    title       = #1,
+    breakable,
+    left        = 5pt,
+    right       = 5pt,
+}
+
+\newtcolorbox{tipbox}[1][Tip]{
+    colback     = espgreen!8,
+    colframe    = espgreen,
+    fonttitle   = \bfseries,
+    title       = #1,
+    breakable,
+    left        = 5pt,
+    right       = 5pt,
+}
+
+% ── Misc helpers ────────────────────────────────────────────
+\newcommand{\cmd}[1]{\texttt{\textcolor{espblue}{#1}}}
+\newcommand{\file}[1]{\texttt{#1}}
+\newcommand{\key}[1]{\textbf{#1}}
+
+% ============================================================
+\begin{document}
+% ============================================================
+
+% ── Title page ──────────────────────────────────────────────
+\begin{titlepage}
+    \centering
+    \vspace*{2.5cm}
+
+    {\Huge\bfseries\color{espblue} ESP32-S3 Industrial\\[0.3em]
+    Pulse Controller}
+
+    \vspace{0.8cm}
+    {\LARGE\color{gray} User Manual}
+
+    \vspace{0.4cm}
+    \textcolor{gray}{\rule{0.6\textwidth}{1pt}}
+
+    \vspace{0.8cm}
+    {\large Firmware Version \textbf{1.0.0}}
+
+    \vspace{0.4cm}
+    {\large Target Hardware: \textbf{ESP32-S3}}
+
+    \vspace{0.4cm}
+    {\large ESP-IDF Version: \textbf{5.3.2}}
+
+    \vspace{0.6cm}
+    {\large Author: \href{https://www.freelancer.com/u/hiiimaazz}{\textcolor{espblue}{\textbf{Ibrahim Muhammed}}}}
+
+    \vspace{1.4cm}
+    {\normalsize
+    \begin{tabular}{ll}
+        \toprule
+        \textbf{Document}   & User Manual \\
+        \textbf{Revision}   & 1.0 \\
+        \textbf{Date}       & February 2026 \\
+        \textbf{Status}     & Released \\
+        \bottomrule
+    \end{tabular}
+    }
+
+    \vfill
+    {\small\color{gray}
+    This document describes the complete procedure for building, flashing,
+    configuring, and testing the ESP32-S3 Pulse Controller firmware.
+    }
+\end{titlepage}
+
+% ── Table of contents ───────────────────────────────────────
+\tableofcontents
+\newpage
+
+% ============================================================
+\section{Introduction}
+% ============================================================
+
+The \textbf{ESP32-S3 Industrial Pulse Controller} is an embedded firmware
+application for the Espressif ESP32-S3 microcontroller.  It provides
+cloud-connected, remotely commanded generation of electrical pulses on
+three configurable output channels: PhotoMOS, Relay, and Open-Collector.
+
+The firmware is built on top of the \textbf{ESP-IDF} (Espressif IoT
+Development Framework) v5.3.2 and uses FreeRTOS for task management.
+Commands arrive via \textbf{MQTT}, are executed in a deterministic,
+power-failure-safe state machine, and are acknowledged back to the broker
+with full idempotency guarantees.
+
+\subsection{Key Features}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item Three independently selectable output types: PhotoMOS, Relay
+          (NO/NC), and Open-Collector.
+    \item MQTT command-acknowledge protocol with QoS\,1 and UUID-based
+          idempotency: a command is executed \emph{exactly once}, even after
+          reboots or network outages.
+    \item Wi-Fi reconnection with two-tier exponential backoff and automatic
+          hard reset.
+    \item Browser-based \textbf{Installer Wizard} (served from an on-device
+          HTTP access point) for zero-touch first-time provisioning of
+          Wi-Fi credentials, MQTT URI, device ID, and pulse parameters.
+    \item \textbf{Over-the-Air (OTA)} firmware updates via the Installer
+          Wizard or MQTT, with automatic rollback on failure.
+    \item Periodic heartbeat published to MQTT with uptime, RSSI, firmware
+          version, and cumulative health counters.
+    \item LittleFS-backed event log ring-buffer (128 entries) with export
+          over MQTT.
+    \item Hardware watchdog, brownout detection, and power-loss mid-command
+          recovery.
+\end{itemize}
+
+\subsection{Document Scope}
+
+This manual covers:
+\begin{enumerate}[leftmargin=1.5em]
+    \item Hardware requirements and GPIO pinout.
+    \item Software prerequisites and environment setup.
+    \item Building the firmware from source.
+    \item Flashing the firmware onto the ESP32-S3.
+    \item First-time device configuration using the Installer Wizard.
+    \item Expected device behaviour after a successful flash.
+    \item MQTT interface reference.
+    \item OTA firmware update procedure.
+    \item Acceptance test procedures (T1–T6).
+    \item Troubleshooting guide.
+    \item Appendix: partition layout, NVS keys, state machine transitions.
+\end{enumerate}
+
+% ============================================================
+\section{Hardware Requirements}
+% ============================================================
+
+\subsection{Required Hardware}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item ESP32-S3 module or development board.
+    \item USB-to-serial adapter capable of auto-reset (DTR/RTS) for
+          programmatic flashing.
+    \item Output circuitry connected to GPIO\,21 (PhotoMOS), GPIO\,26
+          (Relay), or GPIO\,27 (Open-Collector), depending on the
+          application.
+    \item Optional: resistive voltage divider (R1\,=\,68\,k$\Omega$,
+          R2\,=\,10\,k$\Omega$) on GPIO\,7 for supply-voltage monitoring
+          (ADC1\_CH6).
+\end{itemize}
+
+\subsection{GPIO Pinout}
+
+\begin{table}[H]
+    \centering
+    \caption{GPIO Pin Assignments}
+    \label{tab:gpio}
+    \begin{tabularx}{\linewidth}{>{\ttfamily}l l X}
+        \toprule
+        \textbf{GPIO} & \textbf{Function} & \textbf{Notes} \\
+        \midrule
+        21 & Output \#1 -- PhotoMOS NO & Active HIGH $\rightarrow$ normally-open contact closes \\
+        26 & Output \#2 -- Relay       & Active HIGH energises relay coil (SPDT) \\
+        27 & Output \#3 -- Open-Collector & Active HIGH $\rightarrow$ sinks to GND \\
+        0  & Installer Button          & Hold 3\,s at boot to enter AP/setup mode; otherwise acts as standard BOOT button \\
+        7  & Supply Voltage Sense      & ADC1\_CH6 via resistive divider; 3.3\,V TVS clamp required \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\begin{warningbox}[Output Safety Note]
+GPIOs 21, 26, and 27 are driven \textbf{LOW} as the absolute first action in
+\cmd{app\_main()} (before NVS init, before any other peripheral) to eliminate
+the floating-output window between hardware reset and GPIO initialisation.
+See firmware revision 1.2, \emph{Output GPIO Safety During Boot}.
+\end{warningbox}
+
+\subsection{Partition Layout}
+
+The device uses a custom partition table defined in \file{partitions.csv}:
+
+\begin{table}[H]
+    \centering
+    \caption{Flash Partition Table}
+    \label{tab:partitions}
+    \begin{tabular}{llrl}
+        \toprule
+        \textbf{Name} & \textbf{Offset} & \textbf{Size} & \textbf{Purpose} \\
+        \midrule
+        \texttt{nvs}           & 0x9000   & 24\,KB   & Config + idempotency NVS \\
+        \texttt{otadata}       & 0xF000   & 8\,KB    & OTA boot pointer \\
+        \texttt{phy\_init}     & 0x11000  & 4\,KB    & RF calibration \\
+        \texttt{factory}       & 0x20000  & 1536\,KB & Factory / recovery firmware \\
+        \texttt{ota\_0}        & 0x1A0000 & 1536\,KB & OTA slot A \\
+        \texttt{ota\_1}        & 0x320000 & 1536\,KB & OTA slot B \\
+        \texttt{littlefs}      & 0x4A0000 & 320\,KB  & Event logs (LittleFS FS) \\
+        \texttt{coredump}      & 0x4F0000 & 64\,KB   & Panic core dump \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+% ============================================================
+\section{Software Prerequisites}
+% ============================================================
+
+\begin{table}[H]
+    \centering
+    \caption{Required Software}
+    \label{tab:prereqs}
+    \begin{tabularx}{\linewidth}{l l X}
+        \toprule
+        \textbf{Tool}       & \textbf{Version}   & \textbf{Notes} \\
+        \midrule
+        ESP-IDF             & 5.3.2 (recommended) & Bundles Python, CMake, esptool.py, and GCC toolchain \\
+        Python              & $\geq$\,3.8         & Bundled with ESP-IDF Windows installer \\
+        CMake               & $\geq$\,3.16        & Bundled with ESP-IDF \\
+        esptool.py          & $\geq$\,4.6         & Bundled with ESP-IDF \\
+        Git                 & Any recent          & Required for submodule management \\
+        LittleFS component  & \^{}1.14.8          & Managed by IDF Component Manager \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\begin{notebox}
+On \textbf{Windows}, use the official ESP-IDF Windows Installer and install
+to \file{C:\textbackslash esp\textbackslash v5.3.2\textbackslash esp-idf}.
+The provided \file{install.bat} and \file{flash.bat} scripts reference this
+path directly.
+\end{notebox}
+
+% ============================================================
+\section{Environment Setup}
+% ============================================================
+
+\subsection{Windows (Recommended -- \texttt{install.bat})}
+
+The project ships with \file{install.bat}, a one-click setup script that
+performs all necessary environment preparation steps automatically.
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item Download and install ESP-IDF v5.3.2 from
+          \url{https://dl.espressif.com/dl/idf-installer/esp-idf-tools-setup-online-5.3.2.exe}
+          to \file{C:\textbackslash esp\textbackslash v5.3.2\textbackslash esp-idf}.
+    \item Open a standard \textbf{Command Prompt} (not ESP-IDF CMD) in the
+          project root.
+    \item Run:
+\begin{lstlisting}[style=shell]
+install.bat
+\end{lstlisting}
+\end{enumerate}
+
+\textbf{What \texttt{install.bat} does:}
+\begin{itemize}[leftmargin=1.5em]
+    \item Verifies ESP-IDF is present at the expected path.
+    \item Configures Git safe-directory settings and HTTP parameters.
+    \item Patches the CMake submodule check to skip unnecessary network
+          clones.
+    \item Clones the required ESP-IDF submodules
+          (\texttt{tlsf}, \texttt{cJSON}, \texttt{lwip}, \texttt{mbedtls},
+          \texttt{esp-mqtt}, \texttt{spiffs}, \texttt{unity}).
+    \item Runs \cmd{idf\_tools.py install} to install Python dependencies
+          and the GCC toolchain.
+\end{itemize}
+
+\begin{tipbox}
+This script only needs to be run \textbf{once} per development machine.
+On subsequent uses, proceed directly to \file{flash.bat}.
+\end{tipbox}
+
+\subsection{Linux / macOS (Manual Setup)}
+
+\begin{lstlisting}[style=shell]
+# Install ESP-IDF
+mkdir -p ~/esp && cd ~/esp
+git clone --recursive https://github.com/espressif/esp-idf.git
+cd esp-idf && git checkout v5.3.2
+./install.sh esp32s3
+
+# Source environment (add to ~/.bashrc or ~/.zshrc for persistence)
+source ~/esp/esp-idf/export.sh
+\end{lstlisting}
+
+% ============================================================
+\section{Building the Firmware}
+% ============================================================
+
+\subsection{Windows -- via \texttt{flash.bat}}
+
+The \file{flash.bat} script handles building, flashing, and monitoring
+in a single interactive workflow:
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item Connect the ESP32-S3 board via USB.
+    \item Double-click \file{flash.bat} or run from a Command Prompt:
+\begin{lstlisting}[style=shell]
+flash.bat
+\end{lstlisting}
+    \item When prompted, enter the COM port (e.g.\ \texttt{COM3}).
+          Available ports are listed automatically.
+    \item Select the \textbf{target board}:
+    \begin{itemize}
+        \item \textbf{[1] Production} -- GPIO\,21/26/27.  Use for all real
+              hardware builds.
+        \item \textbf{[2] Test board} -- GPIO\,21/4/5.  Use with the
+              ESP32-S3-N16R8 development board (sets
+              \texttt{-DIBRAHIM\_TESTBOARD=1}).
+    \end{itemize}
+    \item Select the \textbf{build type}:
+    \begin{itemize}
+        \item \textbf{[1] Incremental} -- Only recompiles changed files.
+              Use for routine development iterations.
+        \item \textbf{[2] Clean} -- Full rebuild from scratch
+              (\cmd{idf.py fullclean} then \cmd{idf.py build}).
+              Use after changing \file{sdkconfig} or switching targets.
+    \end{itemize}
+    \item The script will automatically build $\rightarrow$ flash $\rightarrow$
+          open serial monitor.
+\end{enumerate}
+
+\begin{notebox}
+The serial monitor opens after flashing.  Press \textbf{Ctrl+]} to exit
+the monitor without interrupting the device.
+\end{notebox}
+
+\subsection{Manual Build (All Platforms)}
+
+\begin{lstlisting}[style=shell]
+# Source IDF environment (run once per shell session)
+# Linux/macOS:
+source ~/esp/esp-idf/export.sh
+# Windows PowerShell:
+. $env:USERPROFILE\esp\v5.3.2\esp-idf\export.ps1
+
+# Set target (ESP32-S3)
+idf.py set-target esp32s3
+
+# (Optional) Review / change compile-time settings
+idf.py menuconfig
+
+# Build
+idf.py build
+\end{lstlisting}
+
+Expected final output:
+\begin{lstlisting}[style=shell]
+Project build complete.
+Binary size: ~900 KB  (target < 1.2 MB per OTA partition)
+\end{lstlisting}
+
+\subsection{Test-Board Build (\texttt{IBRAHIM\_TESTBOARD})}
+\label{sec:testboard}
+
+The production GPIO assignment (GPIO\,21/26/27) is frozen for Milestone~1.
+However, the \textbf{ESP32-S3-N16R8} development board used for bench testing
+has an octal-PSRAM + 16\,MB flash interface that internally occupies
+GPIO\,26--32, making those pins unavailable as general-purpose outputs on that
+module.
+
+A compile-time flag \texttt{IBRAHIM\_TESTBOARD} remaps the two conflicting
+outputs to safe pins without touching the frozen architecture:
+
+\begin{table}[H]
+    \centering
+    \caption{GPIO mapping per build target}
+    \begin{tabular}{lccc}
+        \toprule
+        \textbf{Output} & \textbf{Production (default)} & \textbf{Test board} & \textbf{Define} \\
+        \midrule
+        PhotoMOS & GPIO\,21 & GPIO\,21 & always \\
+        Relay    & GPIO\,26 & GPIO\,4  & \texttt{IBRAHIM\_TESTBOARD} \\
+        OC       & GPIO\,27 & GPIO\,5  & \texttt{IBRAHIM\_TESTBOARD} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\textbf{To build for the test board:}
+
+\begin{lstlisting}[style=shell]
+idf.py build -DIBRAHIM_TESTBOARD=1
+idf.py -p COM5 flash monitor
+\end{lstlisting}
+
+\textbf{To build for production (default -- no flag needed):}
+
+\begin{lstlisting}[style=shell]
+idf.py build
+idf.py -p PORT flash monitor
+\end{lstlisting}
+
+\begin{warningbox}[Test-board wiring]
+When using \texttt{IBRAHIM\_TESTBOARD=1}, connect the Relay output to
+\textbf{GPIO\,4} and the OC output to \textbf{GPIO\,5} on the test board.
+The production firmware and hardware design always use GPIO\,26/27.
+This flag must \textbf{never} be set for production builds.
+\end{warningbox}
+
+\subsection{Key Compile-Time Defaults}
+
+All runtime parameters are stored in NVS and loaded at boot.  The
+constants below are \emph{compile-time defaults} defined in
+\file{main/app\_config.h}:
+
+\begin{table}[H]
+    \centering
+    \caption{Important Compile-Time Constants (\texttt{app\_config.h})}
+    \begin{tabularx}{\linewidth}{>{\ttfamily}l l X}
+        \toprule
+        \textbf{Constant} & \textbf{Default} & \textbf{Description} \\
+        \midrule
+        FW\_VERSION              & "1.0.0"   & Firmware version string \\
+        AP\_SSID\_PREFIX         & "PulseCtrl-" & AP SSID prefix (+ last 4 MAC digits) \\
+        AP\_PASSWORD             & "installer123" & AP WPA2 password \\
+        PULSE\_WIDTH\_DEFAULT\_MS & 100\,ms    & Default pulse ON duration \\
+        PULSE\_GAP\_DEFAULT\_MS  & 100\,ms    & Default inter-pulse gap \\
+        PULSE\_MAX\_PER\_CMD     & 200        & Absolute pulse count safety cap \\
+        HEARTBEAT\_INTERVAL\_SEC\_DEF & 30\,s & Default heartbeat interval \\
+        NTP\_SERVER              & pool.ntp.org & NTP time server \\
+        OTA\_RECV\_TIMEOUT\_MS   & 20\,000\,ms & OTA download block timeout \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+% ============================================================
+\section{Flashing the Firmware}
+% ============================================================
+
+\subsection{Initial Flash via \texttt{flash.bat} (Windows)}
+
+If you used \file{flash.bat} as described in Section~5.1, flashing is
+handled automatically.
+
+\subsection{Manual Flash Command}
+
+\begin{lstlisting}[style=shell]
+# Replace PORT with your serial port (COM3, /dev/ttyUSB0, etc.)
+idf.py -p PORT flash
+\end{lstlisting}
+
+\subsection{Flash + Serial Monitor}
+
+\begin{lstlisting}[style=shell]
+idf.py -p PORT flash monitor
+\end{lstlisting}
+
+\subsection{Clean Slate Flash (Erase All)}
+
+Use this to remove all previously stored NVS configuration and return
+the device to factory defaults:
+
+\begin{lstlisting}[style=shell]
+idf.py -p PORT erase-flash
+idf.py -p PORT flash
+\end{lstlisting}
+
+\begin{dangerbox}[Destructive Operation]
+\cmd{erase-flash} wipes \textbf{all NVS data}, including Wi-Fi credentials,
+device ID, MQTT URI, pulse configuration, and cumulative health counters.
+The device will boot in Installer Mode automatically on next power-on.
+\end{dangerbox}
+
+\subsection{Putting the Device in Download Mode}
+
+If the board does not automatically enter download mode via DTR/RTS:
+\begin{enumerate}[leftmargin=1.5em]
+    \item Hold the \textbf{BOOT} button (GPIO\,0).
+    \item Press and release the \textbf{RESET} (EN) button.
+    \item Release the \textbf{BOOT} button.
+    \item Run the flash command.
+\end{enumerate}
+
+\subsubsection{Device Stuck in Download Mode After Flash}
+
+If the serial monitor shows the following after flashing:
+
+\begin{lstlisting}[style=shell]
+rst:0x15 (USB_UART_CHIP_RESET),boot:0x0 (DOWNLOAD(USB/UART0))
+Saved PC:0x40041a76
+waiting for download
+\end{lstlisting}
+
+the device did not exit download mode after the flash completed.  This
+means GPIO\,0 (BOOT) was low at the moment the chip released reset, telling
+the ROM bootloader to stay in download mode instead of booting the
+application.
+
+\textbf{Immediate fix:}
+\begin{enumerate}[leftmargin=1.5em]
+    \item Make sure you are \textbf{not} holding the BOOT button.
+    \item Press and release the \textbf{RESET (EN)} button once while
+          GPIO\,0 is floating (not pressed).  The device will boot
+          normally and the serial monitor will show the firmware startup
+          log.
+\end{enumerate}
+
+\begin{notebox}[Why this happens]
+The ESP-IDF flash tool drives RTS/DTR to auto-reset the chip after
+flashing.  On some USB-to-serial adapters (especially CH340/CP2102
+clones) the RTS line does not return HIGH quickly enough, holding
+GPIO\,0 low through the reset pulse.  If this occurs repeatedly:\\[4pt]
+\begin{itemize}[leftmargin=1.5em]
+    \item Add \texttt{--after hard-reset} to your \cmd{esptool.py} or
+          \cmd{idf.py flash} invocation, or
+    \item Unplug and replug the USB cable after every flash, or
+    \item Use a board with a dedicated auto-reset circuit (e.g.\ a
+          capacitor on EN driven by DTR).
+\end{itemize}
+\end{notebox}
+
+% ============================================================
+\section{First-Time Configuration -- Installer Wizard}
+% ============================================================
+
+After the initial flash (or after an \cmd{erase-flash}), the device
+has no Wi-Fi credentials.  The \textbf{Installer Wizard} is a
+browser-based single-page application served directly from the
+ESP32-S3 over its Wi-Fi access point.
+
+\subsection{Entering Installer Mode}
+
+There are two ways to activate Installer Mode:
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Automatic} -- If no Wi-Fi SSID has been configured in
+          NVS (fresh flash or erase), the device starts in AP-only mode
+          automatically.
+    \item \textbf{Manual} -- Hold the \textbf{BOOT button (GPIO\,0)} for
+          \textbf{3 seconds} while powering on the device.  The device
+          will switch to AP-only mode regardless of stored credentials.
+\end{enumerate}
+
+\subsection{Connecting to the Device AP}
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item On your laptop or phone, open the Wi-Fi settings.
+    \item Connect to the network: \textbf{\texttt{PulseCtrl-XXXX}}\\
+          (where \texttt{XXXX} is the last four hex digits of the device
+          MAC address).
+    \item Enter the password: \textbf{\texttt{installer123}}.
+    \item Open a browser and navigate to: \textbf{\url{http://192.168.4.1}}.
+\end{enumerate}
+
+\subsection{Wizard Tabs}
+
+\subsubsection{Device Tab}
+
+Configure the device identity and network settings:
+\begin{itemize}[leftmargin=1.5em]
+    \item \key{Device ID} -- Unique identifier used in all MQTT topics
+          (e.g.\ \texttt{pulse-ctrl-0001}).
+    \item \key{Location} / \key{Box Number} -- Free-text location labels.
+    \item \key{Wi-Fi SSID} -- The SSID of the infrastructure Wi-Fi network
+          the device should join.
+    \item \key{Wi-Fi Password} -- WPA2 passphrase.
+    \item \key{MQTT Broker URI} -- Full URI of the MQTT broker
+          (e.g.\ \texttt{mqtt://192.168.1.100:1883} or
+          \texttt{mqtts://broker.example.com:8883}).
+    \item \key{Heartbeat Interval} -- Seconds between heartbeat publishes
+          (range: 10–120\,s; default: 30\,s).
+\end{itemize}
+
+\subsubsection{Pulse Tab}
+
+Configure the physical output behaviour:
+\begin{itemize}[leftmargin=1.5em]
+    \item \key{Output Type} -- Selects the active GPIO output channel:
+    \begin{itemize}
+        \item \texttt{0} = PhotoMOS (GPIO\,21)
+        \item \texttt{1} = Relay NO (GPIO\,26)
+        \item \texttt{2} = Relay NC (GPIO\,26, inverted logic)
+        \item \texttt{3} = Open-Collector (GPIO\,27)
+    \end{itemize}
+    \item \key{Pulse Width} -- Duration of each active pulse (30–300\,ms).
+    \item \key{Pulse Gap} -- Idle time between consecutive pulses
+          (50–300\,ms).
+    \item \key{Max Pulses/sec} -- Rate limiter ceiling (enforced in ISR).
+    \item \key{Cents per Pulse} / \key{Pulses per CHF} -- Amount-to-pulse
+          conversion mapping used when commands specify
+          \texttt{amount\_cents}.
+\end{itemize}
+
+\subsubsection{Test Tab}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \key{1 Pulse} -- Fires a single test pulse on the configured
+          output.  Use an oscilloscope or a continuity tester to verify
+          correct wiring and timing.
+    \item \key{5 Pulses} -- Fires five pulses consecutively at the configured
+          rate.
+\end{itemize}
+
+\begin{tipbox}
+Always run at least one test pulse after wiring before deploying the device.
+Verify with an oscilloscope that the pulse width and gap match the
+configured values.
+\end{tipbox}
+
+\subsubsection{OTA Tab}
+
+Trigger an over-the-air firmware update (see Section~\ref{sec:ota}).
+
+\subsection{Saving and Rebooting}
+
+After configuring all required fields, click \key{Save}.  The settings
+are written to NVS.  The device will then reboot into normal operating
+mode, connect to the configured Wi-Fi network, and start publishing MQTT
+heartbeats.
+
+% ============================================================
+\section{Expected Behaviour After Flashing}
+% ============================================================
+
+\subsection{Boot Sequence}
+
+The firmware follows a strict, logged boot sequence.  All steps are
+visible on the serial monitor (\cmd{idf.py -p PORT monitor}):
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{GPIO Safety Init} -- GPIOs 21, 26, 27 are driven LOW
+          immediately.
+    \item \textbf{NVS Init + Config Load} -- Device config and pulse config
+          are loaded.  \textsc{Log:} \texttt{Config loaded: device\_id='...'}
+    \item \textbf{Watchdog + Brownout Init} -- Hardware WDT subscription
+          and brownout callback registration.
+          \textsc{Log:} \texttt{Reset reason: PowerOn / SW / WDT / ...}
+    \item \textbf{Health Counters} -- Reboot, brownout, and WDT counts
+          incremented and persisted.
+          \textsc{Log:} \texttt{Health: reboots=N brownouts=N wdt=N}
+    \item \textbf{Log Manager Init} -- LittleFS filesystem mounted on the
+          \texttt{littlefs} partition.
+    \item \textbf{State Machine Init} -- Mid-command reboot recovery
+          resolved (if the device was interrupted during a previous
+          command execution).
+    \item \textbf{Pulse Engine Init} -- Hardware timer initialised with
+          stored pulse parameters.
+    \item \textbf{Wi-Fi Init} -- Checks for installer button or
+          missing credentials; enters AP-only or dual STA+AP mode.
+    \item \textbf{MQTT Start} -- Client connects to the configured broker
+          and subscribes to \texttt{device/<id>/cmd}.
+          \textsc{Log:} \texttt{MQTT started}
+    \item \textbf{OTA Confirm} -- If this boot follows a successful OTA
+          download, the new partition is confirmed valid.
+    \item \textbf{Heartbeat Start} -- Periodic heartbeat task begins.
+          First heartbeat published within the configured interval.
+    \item \textbf{Main Loop} -- Device enters the command-execution loop
+          and watchdog-feed cycle.
+          \textsc{Log:} \texttt{Main loop running}
+\end{enumerate}
+
+\subsection{Normal Operating Mode -- Serial Monitor Output}
+
+A healthy device on first STA connection prints approximately:
+
+\begin{lstlisting}[style=shell]
+I (1234) main: =========================================
+I (1234) main:  ESP32 Pulse Controller  FW 1.0.0
+I (1234) main: =========================================
+I (1250) main: Config loaded: device_id='pulse-ctrl-0001'
+I (1260) main: Reset reason: PowerOn
+I (1270) main: Health: reboots=1 brownouts=0 wdt=0 cmd_ok=0 cmd_fail=0
+I (1310) wifi_manager: Connected to SSID: MyNetwork  RSSI: -58 dBm
+I (1850) main: MQTT started
+I (4900) ota_manager: Running partition confirmed
+I (5000) heartbeat: Heartbeat published
+I (5010) main: Main loop running
+\end{lstlisting}
+
+\subsection{LED / Status Indicators}
+
+The firmware does not drive an explicit status LED by default.  Device
+status is observable via:
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Serial monitor} -- Full ESP-IDF log output.
+    \item \textbf{MQTT heartbeat topic} -- \texttt{device/<id>/heartbeat}
+          (retained, see Section~\ref{sec:mqtt}).
+    \item \textbf{Installer Wizard} -- Status page available at
+          \url{http://192.168.4.1} when in dual-mode (STA+AP).
+\end{itemize}
+
+\subsection{Wi-Fi Reconnection Behaviour}
+
+When the Wi-Fi connection drops, the firmware reconnects with
+\textbf{exponential backoff}:
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Tier 1 (Fast retry)} -- Up to 10 reconnection attempts
+          with backoff starting at 2\,s, doubling each attempt up to
+          60\,s.
+    \item \textbf{Tier 2 (Hard reset)} -- After 10 failed fast-retry
+          attempts, the Wi-Fi driver is fully de-initialised and
+          re-initialised.  Up to 3 hard resets within a 30-minute window.
+    \item \textbf{System reboot} -- If 3 hard resets do not restore
+          connectivity within the window, the device reboots.
+\end{itemize}
+
+% ============================================================
+\section{MQTT Interface}
+\label{sec:mqtt}
+% ============================================================
+
+\subsection{Topic Schema}
+
+\begin{table}[H]
+    \centering
+    \caption{MQTT Topic Summary}
+    \begin{tabularx}{\linewidth}{l l c c X}
+        \toprule
+        \textbf{Direction} & \textbf{Topic} & \textbf{QoS} & \textbf{Retain} & \textbf{Purpose} \\
+        \midrule
+        Subscribe & \texttt{device/<id>/cmd}       & 1 & -- & Incoming pulse commands \\
+        Publish   & \texttt{device/<id>/ack}       & 1 & 0  & Execution acknowledgement \\
+        Publish   & \texttt{device/<id>/heartbeat} & 0 & 1  & Periodic device status \\
+        Publish   & \texttt{device/<id>/log}       & 0 & 0  & Log entry export \\
+        Subscribe & \texttt{device/<id>/ota/start} & 1 & -- & OTA trigger from backend \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsection{Command Payload (Backend $\rightarrow$ Device)}
+
+\begin{lstlisting}[style=json, caption={Command -- direct pulse count}]
+{
+  "cmd_id": "550e8400-e29b-41d4-a716-446655440000",
+  "pulses": 5
+}
+\end{lstlisting}
+
+\begin{lstlisting}[style=json, caption={Command -- amount-based (cents)}]
+{
+  "cmd_id": "550e8400-e29b-41d4-a716-446655440001",
+  "amount_cents": 100
+}
+\end{lstlisting}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \texttt{cmd\_id} -- UUID string, \textbf{unique per command}
+          (mandatory).  Reusing the same \texttt{cmd\_id} will return the
+          cached ack without re-executing.
+    \item \texttt{pulses} -- Integer pulse count
+          (mutually exclusive with \texttt{amount\_cents}).
+    \item \texttt{amount\_cents} -- Integer value in currency cents.
+          The firmware converts using the configured mapping
+          (\texttt{cents\_per\_pulse} or \texttt{pulses\_per\_chf}).
+\end{itemize}
+
+\subsection{Acknowledgement Payload (Device $\rightarrow$ Backend)}
+
+\begin{lstlisting}[style=json, caption={Acknowledgement -- success}]
+{
+  "cmd_id": "550e8400-e29b-41d4-a716-446655440000",
+  "success": true,
+  "pulses_done": 5,
+  "reason": ""
+}
+\end{lstlisting}
+
+\begin{lstlisting}[style=json, caption={Acknowledgement -- partial failure}]
+{
+  "cmd_id": "550e8400-e29b-41d4-a716-446655440000",
+  "success": false,
+  "pulses_done": 2,
+  "reason": "partial: brownout/reboot mid-execution"
+}
+\end{lstlisting}
+
+Possible \texttt{reason} values:
+\begin{table}[H]
+    \centering
+    \begin{tabular}{ll}
+        \toprule
+        \textbf{Reason string} & \textbf{Cause} \\
+        \midrule
+        \texttt{""} (empty)              & Full success \\
+        \texttt{device\_busy}            & Previous command still executing \\
+        \texttt{invalid\_command}        & Malformed JSON or missing fields \\
+        \texttt{pulse\_engine\_start\_failed} & GPIO or timer initialisation error \\
+        \texttt{pulse\_aborted}          & Pulse train was aborted (e.g.\ brownout) \\
+        \texttt{execution\_timeout}      & 60-second execution watchdog expired \\
+        \texttt{partial: ...}            & Power loss mid-command; partial count returned \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Heartbeat Payload}
+
+\begin{lstlisting}[style=json, caption={Heartbeat (retained, QoS 0)}]
+{
+  "device_id": "pulse-ctrl-0001",
+  "online": true,
+  "uptime": 3600,
+  "rssi": -65,
+  "fw_version": "1.0.0",
+  "last_cmd_id": "550e8400-...",
+  "last_cmd_status": "ok",
+  "free_heap": 182000
+}
+\end{lstlisting}
+
+\texttt{last\_cmd\_status} values: \texttt{"idle"}, \texttt{"ok"},
+\texttt{"fail"}, \texttt{"executing"}.
+
+The Last-Will Testament is set at connect time:
+\begin{lstlisting}[style=json]
+{ "online": false }
+\end{lstlisting}
+on topic \texttt{device/<id>/heartbeat} with QoS\,1 and retain\,=\,1.
+The backend can detect device offline if heartbeats stop and this LWT fires.
+
+\subsection{Idempotency Guarantee}
+
+The firmware enforces \textbf{exactly-once execution} per \texttt{cmd\_id}:
+\begin{itemize}[leftmargin=1.5em]
+    \item The last executed \texttt{cmd\_id} is persisted to NVS.
+    \item If the broker re-delivers a command (e.g.\ after reconnection),
+          \texttt{SM\_ERR\_DUPLICATE} is returned and the \emph{cached}
+          ack is re-published without re-firing.
+    \item This holds across reboots.  After a power-loss mid-execution,
+          the device re-sends the failure ack for the interrupted command
+          on the next successful MQTT connection.
+\end{itemize}
+
+% ============================================================
+\section{OTA Firmware Updates}
+\label{sec:ota}
+% ============================================================
+
+\subsection{Via Installer Wizard}
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item Navigate to \url{http://192.168.4.1} (device must be in
+          dual STA+AP mode).
+    \item Open the \key{OTA} tab.
+    \item Enter the HTTPS URL of the new firmware binary
+          (e.g.\ \texttt{https://your-server.com/fw/v1.1.0.bin}).
+    \item Click \key{Start OTA Update}.
+    \item The device downloads the image to the inactive OTA slot, verifies
+          the hash, and reboots.  Total time: typically 30–90\,s depending
+          on network speed.
+    \item After reboot, the device runs the new firmware, confirms the
+          partition as valid, and resumes normal operation.
+\end{enumerate}
+
+\subsection{Via MQTT}
+
+Publish to \texttt{device/<id>/ota/start} (QoS\,1):
+\begin{lstlisting}[style=json]
+{ "url": "https://your-server.com/fw/v1.1.0.bin" }
+\end{lstlisting}
+
+\subsection{Via \texttt{idf.py} (Development)}
+
+\begin{lstlisting}[style=shell]
+idf.py -p PORT app-flash
+\end{lstlisting}
+
+\subsection{Automatic Rollback}
+
+If the new firmware causes a panic or fails to call
+\cmd{ota\_mgr\_confirm()} within the startup window, the bootloader
+automatically rolls back to the previously confirmed partition on the
+next reboot.  No manual intervention is required.
+
+\begin{notebox}
+OTA only updates the application partition (\texttt{ota\_0} or
+\texttt{ota\_1}).  The \texttt{factory} partition serves as the permanent
+recovery image and is never overwritten by OTA.
+\end{notebox}
+
+% ============================================================
+\section{Running Acceptance Tests}
+% ============================================================
+
+The following tests must pass before releasing the firmware to production.
+
+\subsection{T1 -- Pulse Endurance (10,000 Pulses)}
+
+\textbf{Purpose:} Verify pulse engine and state machine stability under
+sustained load.
+
+\begin{lstlisting}[style=python, caption={T1 -- Python backend script}]
+import paho.mqtt.client as mqtt
+import json
+import time
+from uuid import uuid4
+
+ID = "pulse-ctrl-0001"
+client = mqtt.Client()
+client.connect("broker.example.com", 1883)
+
+for i in range(2000):
+    payload = json.dumps({"cmd_id": str(uuid4()), "pulses": 5})
+    client.publish(f"device/{ID}/cmd", payload, qos=1)
+    time.sleep(2)  # Allow execution + rate limiting
+
+# Verify: 10,000 acks received, all success=true
+\end{lstlisting}
+
+\textbf{Pass criterion:} Exactly 2000 ack messages received on
+\texttt{device/<id>/ack}, each with \texttt{"success": true} and
+\texttt{"pulses\_done": 5}.
+
+\subsection{T2 -- Wi-Fi / MQTT Drop Test}
+
+\textbf{Purpose:} Verify idempotency and exactly-once delivery after
+a network outage.
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item Ensure the device is in normal operating mode.
+    \item Disconnect the Wi-Fi router while the device is idle.
+    \item Publish a command to the broker (broker queues it at QoS\,1).
+    \item Reconnect the router.
+    \item Monitor \texttt{device/<id>/ack}.
+\end{enumerate}
+
+\textbf{Pass criterion:} Exactly \textbf{one} ack is received with
+\texttt{"success": true}.  No duplicate execution.
+
+\subsection{T3 -- Power-Loss Mid-Command}
+
+\textbf{Purpose:} Verify NVS crash recovery and partial ack.
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item Issue a large command (e.g.\ \texttt{"pulses": 50} at 100\,ms
+          pulse/gap timing).
+    \item Cut power approximately 3\,s after execution begins (after
+          several pulses have fired).
+    \item Restore power.
+    \item Observe serial monitor for recovery log messages:
+\begin{lstlisting}[style=shell]
+I main: Reset reason: WDT / Brownout
+W main: Sending pending re-ack for cmd_id='...'
+\end{lstlisting}
+    \item Observe MQTT ack topic.
+\end{enumerate}
+
+\textbf{Pass criterion:}
+\begin{itemize}[leftmargin=1.5em]
+    \item One ack received with \texttt{"success": false},
+          \texttt{"pulses\_done"} $\geq 0$, and \texttt{"reason"}
+          indicating partial execution.
+    \item Re-publishing the \emph{same} \texttt{cmd\_id} returns the
+          \textbf{cached} ack -- no re-execution.
+\end{itemize}
+
+\subsection{T4 -- Installer Wizard Verification}
+
+\textbf{Purpose:} Validate all wizard configuration paths.
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item Change Wi-Fi credentials via the wizard $\rightarrow$ verify
+          device reconnects on the new SSID.
+    \item Change output type $\rightarrow$ verify single test pulse
+          fires on the newly selected GPIO.
+    \item Set custom pulse width/gap (e.g.\ 150\,ms/200\,ms) $\rightarrow$
+          fire test pulse $\rightarrow$ verify timing with oscilloscope.
+    \item Save configuration $\rightarrow$ reload the wizard page $\rightarrow$
+          verify all saved values are displayed correctly.
+\end{enumerate}
+
+\textbf{Pass criterion:} All steps succeed without error, and all
+configured values survive a device reboot.
+
+\subsection{T5 -- Heartbeat and Last-Will Testament}
+
+\textbf{Purpose:} Verify heartbeat publication and offline detection.
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item Subscribe to \texttt{device/<id>/heartbeat} on the broker.
+    \item Verify heartbeat arrives within the configured interval.
+    \item Pull power from the device.
+    \item Observe the LWT fire (\texttt{"online": false}) within the MQTT
+          keepalive window (60\,s).
+    \item Restore power.
+    \item Verify heartbeat resumes with \texttt{"online": true} and correct
+          \texttt{last\_cmd\_id}.
+\end{enumerate}
+
+\textbf{Pass criterion:} LWT fires on power loss; heartbeat resumes on
+reconnection.
+
+\subsection{T6 -- OTA Update + Rollback}
+
+\textbf{Purpose:} Verify OTA update and automatic rollback.
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item Build a new firmware image with \texttt{FW\_VERSION "1.1.0"}.
+    \item Host the binary on an HTTPS server accessible from the device.
+    \item Trigger OTA via the Installer Wizard or MQTT.
+    \item After reboot, verify heartbeat shows \texttt{"fw\_version": "1.1.0"}.
+    \item \textbf{Rollback test:} Flash a deliberately broken image (one that
+          immediately panics on boot).
+    \item Verify the device reboots multiple times, then automatically
+          reverts to the previously confirmed firmare (\texttt{"1.1.0"} or
+          \texttt{"1.0.0"}).
+\end{enumerate}
+
+\textbf{Pass criterion:} Valid OTA update completes and the new version
+is confirmed.  Broken image triggers bootloader rollback within two boot
+attempts.
+
+% ============================================================
+\section{Troubleshooting}
+% ============================================================
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{4.5cm}
+                  >{\raggedright\arraybackslash}p{4.5cm}
+                  >{\raggedright\arraybackslash}p{5.5cm}}
+    \toprule
+    \textbf{Symptom} & \textbf{Likely Cause} & \textbf{Remedy} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+    No pulses on any output &
+        Wrong \texttt{output\_type} selected &
+        Re-open wizard Pulse tab; set correct output type and save. \\[3pt]
+
+    MQTT client not connecting &
+        Wrong broker URI or credentials &
+        Verify \texttt{mqtt\_uri} in Device tab. Check broker firewall rules. \\[3pt]
+
+    \texttt{SM\_ERR\_BUSY} in logs &
+        Previous command is still executing &
+        Increase pulse gap or reduce pulse count per command. \\[3pt]
+
+    OTA rolls back immediately &
+        New image panics on first boot &
+        Flash the \texttt{factory} image, re-OTA with a known-good binary. \\[3pt]
+
+    Installer Wizard not reachable via browser &
+        Device is in STA-only mode or AP not started &
+        Hold BOOT button for 3\,s at power-on to force AP mode. \\[3pt]
+
+    Device reboots every ~30\,s &
+        Task WDT not being fed (task stalled) &
+        Inspect serial log for WDT trigger message; check for deadlock. \\[3pt]
+
+    \texttt{erase-flash} does not fix configuration &
+        NVS partition not erased by \texttt{idf.py erase-flash} &
+        Verify the exact command and partition boundaries in \texttt{partitions.csv}. \\[3pt]
+
+    Heartbeat topic shows stale data &
+        MQTT session persistence delivering old retained message &
+        Clear retained message by publishing empty payload to the heartbeat topic. \\[3pt]
+
+    \texttt{install.bat} fails at submodule clone &
+        Corporate proxy or firewall blocking git protocol &
+        Configure git proxy: \cmd{git config --global http.proxy http://proxy:port}. \\[3pt]
+
+    Supply voltage reading out of range &
+        Resistive divider not connected or wrong values &
+        Verify R1\,=\,68\,k$\Omega$, R2\,=\,10\,k$\Omega$ on GPIO\,7; check 3.3\,V TVS clamp. \\[3pt]
+
+    Serial monitor shows \texttt{waiting for download} after flash &
+        Device did not exit download mode; GPIO\,0 was low at reset &
+        Release the BOOT button and press RESET (EN) once to boot
+        normally.  See Section~6.5 for a permanent fix. \\[3pt]
+\end{longtable}
+
+% ============================================================
+\section{Appendix A -- State Machine Transitions}
+% ============================================================
+
+\begin{table}[H]
+    \centering
+    \caption{Device State Definitions}
+    \begin{tabularx}{\linewidth}{>{\ttfamily}l X}
+        \toprule
+        \textbf{State} & \textbf{Description} \\
+        \midrule
+        IDLE      & Waiting for a new command. \\
+        PREPARED  & Command accepted and persisted to NVS; ready to execute. \\
+        EXECUTING & Pulse train in progress (hardware timer ISR active). \\
+        EXECUTED  & All pulses done or partially done; ack pending / sent. \\
+        ERROR     & Fatal error (watchdog / panic) -- auto-recovery on reboot. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\begin{table}[H]
+    \centering
+    \caption{Reboot / Brownout Recovery Actions}
+    \begin{tabularx}{\linewidth}{>{\ttfamily}l X}
+        \toprule
+        \textbf{Persisted State at Reboot} & \textbf{Recovery Action} \\
+        \midrule
+        IDLE      & Normal boot, no recovery needed. \\
+        PREPARED  & Pulse never fired → clear record, return to IDLE. \\
+        EXECUTING & Pulse may have fired partially → mark EXECUTED (fail), re-ack on reconnect. \\
+        EXECUTED  & Ack may not have been delivered → re-send cached ack on reconnect. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+% ============================================================
+\section{Appendix B -- NVS Namespace Layout}
+% ============================================================
+
+\begin{table}[H]
+    \centering
+    \caption{NVS Storage Layout}
+    \begin{tabularx}{\linewidth}{l l l X}
+        \toprule
+        \textbf{Namespace} & \textbf{Key} & \textbf{Type} & \textbf{Contents} \\
+        \midrule
+        \texttt{device}  & \texttt{dev\_cfg}    & blob   & Device ID, location, Wi-Fi SSID/password, MQTT URI, heartbeat interval \\
+        \texttt{pulse}   & \texttt{pulse\_cfg}  & blob   & Output type, pulse width/gap, rate, amount mapping \\
+        \texttt{cmd}     & \texttt{cmd\_rec}    & blob   & Last command record (cmd\_id, state, pulses requested/executed, reason) \\
+        \texttt{health}  & \texttt{health}      & blob   & Cumulative counters: reboots, brownouts, WDT resets, commands, MQTT reconnects \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+All blobs are written atomically using \cmd{nvs\_set\_blob} +
+\cmd{nvs\_commit}.  ESP-IDF NVS provides power-failure-safe page
+management internally.
+
+% ============================================================
+\section{Appendix C -- FreeRTOS Task Summary}
+% ============================================================
+
+\begin{table}[H]
+    \centering
+    \caption{FreeRTOS Tasks and Priorities}
+    \begin{tabular}{llrl}
+        \toprule
+        \textbf{Task} & \textbf{Priority} & \textbf{Stack} & \textbf{Notes} \\
+        \midrule
+        \texttt{app\_main}        & 5  & 8\,KB  & Command orchestration, WDT feed \\
+        \texttt{ota\_task}        & 5  & 8\,KB  & Spawned on demand during OTA \\
+        \texttt{mqtt (internal)}  & 5  & 6\,KB  & esp\_mqtt library task \\
+        \texttt{httpd (internal)} & 5  & 5\,KB  & Installer UI HTTP server \\
+        \texttt{heartbeat}        & 3  & 4\,KB  & Periodic MQTT publish \\
+        \texttt{esp\_timer (ISR)} & 22 & --     & Pulse generation (ISR, IRAM) \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+% ============================================================
+\section{Appendix D -- Quick Reference Card}
+% ============================================================
+
+\begin{tcolorbox}[colback=gray!5, colframe=espblue, title={\textbf{Quick Reference -- ESP32-S3 Pulse Controller v1.0.0}}, breakable]
+\begin{tabular}{@{}ll@{}}
+    \textbf{First-time setup (Windows):} & Run \texttt{install.bat}, then \texttt{flash.bat} \\[2pt]
+    \textbf{First-time config:}          & Hold BOOT 3\,s $\rightarrow$ connect to \texttt{PulseCtrl-XXXX} \\ &  $\rightarrow$  \url{http://192.168.4.1} \\[2pt]
+    \textbf{AP password:}                & \texttt{installer123} \\[2pt]
+    \textbf{Serial monitor exit:}        & \texttt{Ctrl+]} \\[2pt]
+    \textbf{Erase all config:}           & \texttt{idf.py -p PORT erase-flash flash} \\[2pt]
+    \textbf{MQTT command topic:}         & \texttt{device/<id>/cmd} (QoS\,1) \\[2pt]
+    \textbf{MQTT ack topic:}             & \texttt{device/<id>/ack} (QoS\,1) \\[2pt]
+    \textbf{MQTT heartbeat topic:}       & \texttt{device/<id>/heartbeat} (retained) \\[2pt]
+    \textbf{Max pulses per command:}     & 200 \\[2pt]
+    \textbf{Pulse width range:}          & 30–300\,ms \\[2pt]
+    \textbf{Pulse gap range:}            & 50–300\,ms \\[2pt]
+    \textbf{Firmware target:}            & \texttt{< 1.2 MB} (OTA partition = 1.5\,MB) \\[2pt]
+    \textbf{IDF version:}                & 5.3.2 \\
+\end{tabular}
+\end{tcolorbox}
+
+% ============================================================
+\end{document}
+% ============================================================
